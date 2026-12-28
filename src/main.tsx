@@ -9,6 +9,7 @@ import {render,sample,samples,layer,options,thumb,prepare,modes,loadFont,type So
 import {Export} from './export'
 import '@fontsource-variable/noto-sans-kr'
 import './style.css'
+const prefsStorage=(()=>{try{return window.localStorage}catch{return {} as Storage}})()
 const fileData=(f:File)=>new Promise<string>((ok,bad)=>{let r=new FileReader();r.onload=()=>ok(String(r.result));r.onerror=bad;r.readAsDataURL(f)})
 function Num({v,change,min=1,max=600,step=1}:{v:number,change:(v:number)=>void,min?:number,max?:number,step?:number}){
 return <input type="number" key={v} min={min} max={max} step={step} defaultValue={v} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur()}} onBlur={e=>{let n=Math.max(min,Math.min(max,+e.target.value));if(step===1)n=Math.round(n);e.target.value=String(n);if(n!==v)change(n)}}/>}
@@ -20,13 +21,13 @@ const time=(s:number)=>[Math.floor(s/3600),Math.floor(s/60)%60,s%60].map(x=>Stri
 const sizeOf=({g,gauge:t}:Project)=>t.x&&t.y?(t.x*g[0].length).toFixed(1)+' × '+(t.y*g.length).toFixed(1)+' cm':'게이지 미설정'
 const Speech=(window as any).SpeechRecognition||(window as any).webkitSpeechRecognition
 function App({initial}:{initial:Project}){
-const [a,update]=state(initial),[modal,open]=state(''),[tool,setTool]=state(0),[view,see]=state('모눈 도안'),[zoom,setZoom]=state(100),[coord,point]=state<Point>([0,0]),[sel,select]=state<Box|null>(null),[clip,copy]=state<Grid|null>(null),[left,L]=state(innerWidth>900),[right,R]=state(innerWidth>900),[tab,tabTo]=state(0),[layerId,choose]=state(0),[message,msg]=state(''),[saved,save]=state(''),[list,listing]=state<Project[]>([]),[filter,filterBy]=state('전체'),[mode,format]=state(0),[opacity,alpha]=state(35),[bg,background]=state('#faf9f6'),[span,interval]=state(5),[work,focus]=state(false),[running,run]=state(false),[closeup,center]=state(true),[dark,night]=state(false),[font,fontsize]=state(16),[bright,brightness]=state(100),[locked,lock]=state(true),[gm,gmode]=state(0),[measure,measureTo]=state([0,0,10,10]),[presets,preset]=state<Record<string,typeof rule>>(JSON.parse(localStorage.presets||'{}')),[voice,speak]=state(false),[key,bind]=state(localStorage.pedal||' '),[wake,awake]=state(false),[sound,beep]=state(false),[page,browse]=state(0)
+const [a,update]=state(initial),[modal,open]=state(''),[tool,setTool]=state(0),[view,see]=state('모눈 도안'),[zoom,setZoom]=state(100),[coord,point]=state<Point>([0,0]),[sel,select]=state<Box|null>(null),[clip,copy]=state<Grid|null>(null),[left,L]=state(innerWidth>900),[right,R]=state(innerWidth>900),[tab,tabTo]=state(0),[layerId,choose]=state(0),[message,msg]=state(''),[saved,save]=state(''),[list,listing]=state<Project[]>([]),[filter,filterBy]=state('전체'),[mode,format]=state(0),[opacity,alpha]=state(35),[bg,background]=state('#faf9f6'),[span,interval]=state(5),[work,focus]=state(false),[running,run]=state(false),[closeup,center]=state(true),[dark,night]=state(false),[font,fontsize]=state(16),[bright,brightness]=state(100),[locked,lock]=state(true),[gm,gmode]=state(0),[measure,measureTo]=state([0,0,10,10]),[presets,preset]=state<Record<string,typeof rule>>(JSON.parse(prefsStorage.presets||'{}')),[voice,speak]=state(false),[key,bind]=state(prefsStorage.pedal||' '),[wake,awake]=state(false),[sound,beep]=state(false),[page,browse]=state(0)
 const upload=useRef<HTMLInputElement>(null),timer=useRef(0),action=useRef((v:string)=>{})
 const {g,l,o,p,b,s,gauge,history:H}=a,w=g[0].length,h=g.length,{r,i}=p,t=useMemo(()=>totals(g,b,p),[g,b,p]),cur=row(g,b,r,s,p.done[r]),cmd=cur.commands[i],group=cur.groups[cmd.group],src=l[layerId]||l[0],idx=l.indexOf(src)
 const result=useMemo(()=>render(l,w,h,o,gauge.x?gauge.y/gauge.x:1),[l,w,h,o,gauge]),raw=result.raw
 const rawURL=useMemo(()=>raw.toDataURL(),[raw]);function notify(v:string){msg(v);clearTimeout(timer.current);timer.current=window.setTimeout(()=>msg(''),3500)}
 function patch(data:Partial<Project>){update(old=>({...old,...data,updated:Date.now()}))}
-function persist(item:Project){save('저장 중');return set(item.id,item).then(()=>{localStorage.last=item.id;save('자동 저장됨')}).catch(()=>save('저장 실패 · JSON 백업 필요'))}
+function persist(item:Project){save('저장 중');return set(item.id,item).then(()=>{prefsStorage.last=item.id;save('자동 저장됨')}).catch(()=>save('저장 실패 · JSON 백업 필요'))}
 useEffect(()=>{persist(a)},[a])
 useEffect(()=>{if(running){const id=setInterval(()=>update(v=>({...v,seconds:v.seconds+1,updated:Date.now()})),1000);return ()=>clearInterval(id)}},[running])
 useEffect(()=>{if(wake){let token:WakeLockSentinel|undefined,stop=false;navigator.wakeLock.request().then(x=>{if(stop)x.release();else token=x}).catch(()=>{awake(false);notify('화면 켜기 권한 없음')});return ()=>{stop=true;token?.release()}}},[wake])
@@ -98,9 +99,10 @@ groups=[];for(let j=0;j<a.length;){let m=j+1;while(a[m]===a[j])m++
 let x=z.arrow==='←'?w-1-j:j,first=z.commands.findIndex(c=>c.x===x)
 groups.push({...z.groups[0],first,label:(a[j]?'채움 ':'빈칸 ')+(m-j)});j=m}}
 return <div className={'line '+(active?'current':'')} key={n}><button onClick={()=>go(n)}>{n?'R'+n+' '+z.arrow:'기초'}{p.done[n]&&!p.done[n].includes('0')?' ✓':''}</button><div>{display===1||display===3?z.commands.map(c=><button key={c.i} title={dictionary[c.k]} className={c.done?'done':active&&c.i===i?'hot':''} onClick={()=>{go(n,c.i);notify(dictionary[c.k])}}>{display===3?({ch:'○',sc:'×',hdc:'⊤',dc:'Ŧ',tr:'Ŧ̸',sk:'⌒',turn:'↶','sl st':'●'} as Record<string,string>)[c.k]||c.k:(s.abbr[c.k]||c.k)+(c.into?' in '+c.into:'')}</button>):groups.map((q,j)=><React.Fragment key={j}>{j>0?' - ':''}<button title={[...new Set(z.commands.slice(q.first,q.end).map(c=>dictionary[c.k]))].join(' · ')} className={active&&i>=q.first&&i<(display===2?groups[j+1]?.first??Infinity:q.end)?'hot':z.commands.slice(q.first,q.end).every(c=>c.done)?'done':''} onClick={()=>{go(n,q.first);notify([...new Set(z.commands.slice(q.first,q.end).map(c=>dictionary[c.k]))].join(' · '))}}>{q.label}</button></React.Fragment>)}</div></div>}
-const board=<Board key={a.id} {...{p:a,raw,edit,jump,focus:work&&closeup,view:work?'모눈 도안':view,more:()=>open('도안 편집'),coord:point,sel,select,opacity,bg,span,zoom,setZoom,tool,setTool}}/>
+const board=<Board key={a.id} {...{p:a,raw,edit,jump,focus:work&&closeup,view:work?'모눈 도안':view,more:()=>open('도안 편집'),coord:point,sel,select,opacity,bg,span,zoom:work?100:zoom,setZoom,tool:work?8:tool,setTool}}/>
 const progress=<div className="progress"><div className="between"><b>작업 진행률</b><strong>{t.percent}%</strong></div><div><div style={{width:t.percent+'%'}}/></div></div>
-const controls=<div className="controls"><button title="이전 코로 이동" onClick={()=>count('-one')}><ArrowLeft/></button>{['+1코','+1모눈','+1반복',r?'단 완료':'기초 완료'].map((v,j)=><button className={j===0?'primary':'outline'} key={v} disabled={!r&&j===1} onClick={()=>count(['one','cell','repeat','row'][j])}>{v}</button>)}{work&&<button title="다음 단" onClick={()=>go(r+1)} disabled={r===h}><ArrowRight/></button>}</div>
+const stepLabel=(cmd.k==='sk'?'sk '+cmd.skip:cmd.k==='turn'?'돌리기':cmd.k==='join'?'재연결':'+1코')
+const controls=<div className="controls"><button title="이전 코로 이동" onClick={()=>count('-one')}><ArrowLeft/></button>{[stepLabel,'+1모눈','+1반복',r?'단 완료':'기초 완료'].map((v,j)=><button className={j===0?'primary':'outline'} key={v} disabled={!r&&j===1} onClick={()=>count(['one','cell','repeat','row'][j])}>{v}</button>)}{work&&<button title="다음 단" onClick={()=>go(r+1)} disabled={r===h}><ArrowRight/></button>}</div>
 const counter=<><div className="between"><b>{r?r+' / '+h+'단 '+cur.arrow:'기초 사슬'}</b><span>{cur.commands.slice(0,i).reduce((v,c)=>v+c.made,0)+cmd.made} / {cur.made}코</span></div>{!!r&&<div className="between"><span>모눈 {cur.arrow==='←'?w-cmd.x:cmd.x+1} / {w}</span><span>반복 {cmd.rep+1} / {group.count}</span></div>}</>
 const input=<input hidden type="file" multiple accept="image/jpeg,image/png,image/webp,image/svg+xml" ref={upload} onChange={e=>files(e.target.files)}/>
 const preview=<img className="object-contain" src={rawURL} alt="원본"/>
@@ -145,7 +147,7 @@ const touchCounter=<div className="touchCounter">
 <button className="desc" onClick={()=>open('단별 설명서')}>{r?group.label:'사슬뜨기'}<small>{r?(cmd.rep+1)+' / '+group.count+'회':'기초 '+t.f+'코'}</small></button>
 <div className="grow"/><button title="카운터 실행 취소" disabled={!H.back.length} onClick={()=>count('undo')}><Undo2/></button></div>
 <div className="touchKeys"><button title="이전 위치" onClick={()=>count('-one')}><ArrowLeft/></button>
-<button className="primary" onClick={()=>count('one')}>+1코</button><button className="outline" onClick={()=>count(r?'cell':'row')}>{r?'+1모눈':'기초 완료'}</button>
+<button className="primary" onClick={()=>count('one')}>{stepLabel}</button><button className="outline" onClick={()=>count(r?'cell':'row')}>{r?'+1모눈':'기초 완료'}</button>
 {r>0&&<button className="outline" onClick={()=>count('repeat')}>+1반복</button>}</div>
 <div className="padDetail"><h2><BookOpen/>단별 설명서<button onClick={()=>open('단별 설명서')}><Expand/></button></h2>
 {Array.from({length:Math.min(5,h+1)},(_,j)=>line(Math.max(0,Math.min(h-4,r-1))+j,0))}
@@ -154,7 +156,7 @@ const touchNav=<div className="touchNav">{[Home,Grid3X3,BookOpen,Play,Settings2]
 const head=<header><button className="brand" onClick={home}><img src="/yarn.svg"/>Stitch Studio</button><i/><button title="프로젝트 열기" onClick={home}><FolderOpen/></button><button title="새 도안" onClick={()=>open('새 도안 만들기')}><Plus/></button><button className="name" onClick={()=>{let name=prompt('프로젝트 이름',a.name);if(name)patch({name})}}>{a.name}<PencilLine/></button><i/><button title="실행 취소" disabled={!H.past.length} onClick={()=>undo()}><Undo2/></button><button title="다시 실행" disabled={!H.future.length} onClick={()=>undo(true)}><Redo2/></button><button className="saved" title="저장" onClick={()=>persist(a)}><CloudCheck/>{saved}</button><div className="grow"/>{settings}<button className="outline" onClick={()=>begin(true)}><Play/>뜨개 작업</button><button className="primary" onClick={()=>open('내보내기')}><Download/>내보내기</button></header>
 return <div className={work&&dark?'app dark':'app'} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();files(e.dataTransfer.files)}}>
 {input}
-{work?<div className="work" style={{fontSize:font,filter:'brightness('+bright+'%)'}}><header><button onClick={()=>begin(false)}><ArrowLeft/> 편집</button><b>{a.name}</b><div className="grow"/><button onClick={()=>run(!running)}>{running?<Pause/>:<Play/>}{time(a.seconds)}</button><button title="전체 화면" onClick={()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.()}><Maximize/></button><button onClick={()=>open('작업 환경')}><Settings2/></button></header>
+{work?<div className="work" style={{fontSize:font,filter:'brightness('+bright+'%)'}}><header><button onClick={()=>begin(false)}><ArrowLeft/> 편집</button><b>{a.name}</b><div className="grow"/><button onClick={()=>run(!running)}>{running?<Pause/>:<Play/>}{time(a.seconds)}</button><button disabled={!document.fullscreenEnabled} title={document.fullscreenEnabled?'전체 화면':'전체 화면 미지원 · 홈 화면에 추가해 주세요'} onClick={()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.()}><Maximize/></button><button onClick={()=>open('작업 환경')}><Settings2/></button></header>
 <div className="workbody">{progress}{counter}<div className="between"><button onClick={()=>center(!closeup)}><Scan/>{closeup?'전체 도안':'현재 단'}</button><button onClick={()=>open('단별 메모')}><Bookmark fill={a.marks.includes(r)?'currentColor':'none'}/>메모</button><button onClick={()=>open('카운터')}>위치 이동 · 취소</button></div>{board}
 {line(r,0)}<div className="big">{t.percent===100?'완성!':(s.abbr[cmd.k]||cmd.k)} <small>{dictionary[cmd.k]} {cmd.into&&'in '+cmd.into}</small></div>
 <div>{group.label}　{cmd.rep+1} / {group.count}회　·　다음 {cur.commands[i+1]?.k??(r<h?'ch':'끝')}</div>
@@ -181,7 +183,7 @@ const actions=(names:string[],fn:(j:number)=>void)=><div className="actions">{na
 switch(modal){
 case '도안 소스':return <div className="touchSource">{leftPanel}</div>
 case '프로젝트':return <>{field('이름',<input value={a.name} onChange={e=>patch({name:e.target.value})}/>)}<p>{saved} · {w} × {h} · {sizeOf(a)}</p>{actions(['새 도안 만들기','내 프로젝트','도안 정보','이전 버전','내보내기'],j=>j===1?home():open(['새 도안 만들기','','도안 정보','이전 버전','내보내기'][j]))}</>
-case '내 프로젝트':return <><div className="actions">{btn('새 도안 만들기',()=>open('새 도안 만들기'))}<label className="outline">JSON 복원<input hidden type="file" accept=".json" onChange={async e=>{try{const file=e.target.files?.[0];if(file)await load({...JSON.parse(await file.text()),id:crypto.randomUUID()})}catch{notify('JSON 파일을 확인하세요')}}}/></label></div>
+case '내 프로젝트':return <><div className="actions">{btn('새 도안 만들기',()=>open('새 도안 만들기'))}<label className="outline">JSON 복원<input hidden type="file" accept=".json" onChange={async e=>{try{const file=e.target.files?.[0];if(file)await load({...JSON.parse(await file.text()),id:(crypto.randomUUID?.()||Date.now()+'-'+Math.random())})}catch{notify('JSON 파일을 확인하세요')}}}/></label></div>
 {opt(filter,['전체','즐겨찾기','작업 중','완료'],filterBy)}
 {list.map(v=>{const total=totals(v.g,v.b,v.p)
 if(filter==='즐겨찾기'&&!v.fav||filter==='작업 중'&&(!total.done||total.percent===100)||filter==='완료'&&total.percent!==100)return null
@@ -189,7 +191,7 @@ async function changeItem(q:Partial<Project>){let n={...v,...q,updated:Date.now(
 return <div className="item" key={v.id}><button onClick={()=>load(v)}><img src={thumb(v.g)}/><div><b>{v.name}</b><p>{v.g[0].length} × {v.g.length} · {sizeOf(v)}</p><p>{v.p.r}단 · {total.percent}%</p><small>{new Date(v.updated).toLocaleString()}</small></div></button><div className="actions">
 <button title="즐겨찾기" onClick={()=>changeItem({fav:!v.fav})}><Star fill={v.fav?'#e4b560':'none'}/></button>
 <button title="이름 변경" onClick={()=>{const name=prompt('이름',v.name);if(name)changeItem({name})}}><PencilLine/></button>
-<button title="복제" onClick={()=>changeItem({id:crypto.randomUUID(),name:v.name+' 복사',created:Date.now()})}><Copy/></button>
+<button title="복제" onClick={()=>changeItem({id:(crypto.randomUUID?.()||Date.now()+'-'+Math.random()),name:v.name+' 복사',created:Date.now()})}><Copy/></button>
 <button title="삭제" onClick={async()=>{if(confirm(v.name+' 프로젝트를 삭제할까요?')){await del(v.id);const next=list.filter(x=>x.id!==v.id);listing(next);if(a.id===v.id)load(next[0]||project('빈 도안'))}}}><Trash2/></button></div></div>})}</>
 case '새 도안 만들기':return <>{actions(['빈 도안','이미지로 시작','글자로 시작'],async j=>{const fresh=project('빈 도안');await load(fresh);if(j===1)upload.current?.click();if(j===2){tabTo(1);L(true);if(matchMedia('(max-width:1240px), (pointer:coarse)').matches)open('도안 소스')}})}<h3>샘플 도안</h3><div className="samples">{samples.map(n=><button key={n} onClick={()=>load(project(n))}><img src={thumb(render([sample(n)],48,48,options).g)}/>{n}</button>)}</div></>
 case '원본 편집':return <><div className="original">{preview}<img src={thumb(g)}/></div><select value={idx} onChange={e=>{choose(+e.target.value);tabTo(+!!l[+e.target.value].text)}}>{l.map((z,j)=><option key={j} value={j}>{j+1} · {z.text||z.name}</option>)}</select>
@@ -260,7 +262,7 @@ return <>{field('기둥 종류',opt(b.post,['sc','hdc','dc','tr'],post=>rules({p
 {field('기둥코',<Num v={b.rise} max={10} change={rise=>rules({rise})}/>)}
 {(['counts','base','space','left','reverse','turn','finish'] as const).map((k,j)=>check(['기둥코가 첫 기둥을 대신함','별도 바탕단 위에서 시작 (+1코, 바탕단 별도 작업)','사슬 공간에 뜨기','왼손잡이','첫 단 방향 반대로','왕복뜨기 (해제 시 매 단 실 재연결)','마지막 빼뜨기'][j],b[k],v=>rules({[k]:v})))}
 <p>기초 ch{t.f} 후 기둥 ch{b.rise} · 1단 {row(g,b,1).arrow}</p>
-{btn('기본값',()=>rules(rule))}{btn('프리셋 저장',()=>{let name=prompt('이름');if(name){let q={...presets,[name]:b};preset(q);localStorage.presets=JSON.stringify(q)}})}
+{btn('기본값',()=>rules(rule))}{btn('프리셋 저장',()=>{let name=prompt('이름');if(name){let q={...presets,[name]:b};preset(q);prefsStorage.presets=JSON.stringify(q)}})}
 {Object.entries(presets).map(([name,q])=>btn(name,()=>rules(q)))}</>}
 case '약어 관리':return <>{check('횟수 먼저 표기 (3dc)',s.prefix,prefix=>patch({s:{...s,prefix}}))}
 {Object.entries(dictionary).map(([k,v])=>field(v,<input placeholder={k} value={s.abbr[k]||''} onChange={e=>patch({s:{...s,abbr:{...s.abbr,[k]:e.target.value}}})}/>))}</>
@@ -280,7 +282,7 @@ case '작업 환경':return <>{check('다크 모드',dark,night)}{range('글자 
 {check('반복 및 단 완료 알림',sound,beep)}
 {Speech?check('한국어 음성 인식',voice,speak):'이 브라우저는 음성 인식을 지원하지 않습니다.'}
 <p>다음 · 한 코 · 한 칸 · 한 번 · 다음 단 · 이전 · 취소</p>
-{field('키보드 · HID 페달 (+1코)',<input readOnly value={key===' '?'Space':key} onKeyDown={e=>{e.preventDefault();localStorage.pedal=e.key;bind(e.key)}}/>)}<p>입력란에서 사용할 키를 누르세요. 키 입력으로 인식되는 페달을 지원합니다.</p></>
+{field('키보드 · HID 페달 (+1코)',<input readOnly value={key===' '?'Space':key} onKeyDown={e=>{e.preventDefault();prefsStorage.pedal=e.key;bind(e.key)}}/>)}<p>입력란에서 사용할 키를 누르세요. 키 입력으로 인식되는 페달을 지원합니다.</p></>
 case '단별 메모':return <>{check(r+'단 북마크',a.marks.includes(r),v=>patch({marks:v?[...a.marks,r]:a.marks.filter(x=>x!==r)}))}
 <textarea placeholder="실 교체, 색상, 작업 메모" value={a.notes[r]||''} onChange={e=>patch({notes:{...a.notes,[r]:e.target.value}})}/>
 <div className="actions">{a.marks.map(n=>btn(n+'단',()=>go(n)))}</div></>
@@ -288,6 +290,6 @@ case '내보내기':return <Export a={a} raw={raw} size={sizeOf(a)}/>
 }}
 
 }
-async function init(){let a=localStorage.last&&await get<Project>(localStorage.last);if(a)await Promise.all(a.l.map(prepare));createRoot(document.getElementById('root')!).render(<App initial={a||project()}/>)}
+async function init(){let a:Project|undefined;try{if(prefsStorage.last)a=await get<Project>(prefsStorage.last);if(a)await Promise.all(a.l.map(prepare))}catch{a=undefined}createRoot(document.getElementById('root')!).render(<App initial={a||project()}/>)}
 init()
-if(import.meta.env.PROD && 'serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js')
+if(import.meta.env.PROD && location.protocol!=='file:' && 'serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js')

@@ -6,7 +6,7 @@
   "scripts": {
     "test": "node --test tests/*.ts",
     "dev": "vite --host 0.0.0.0 --port 3000",
-    "build": "tsc && vite build && node offline.mjs"
+    "build": "tsc && vite build && node offline.mjs && node standalone.mjs"
   },
   "keywords": [],
   "author": "",

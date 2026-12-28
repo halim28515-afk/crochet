@@ -15,8 +15,8 @@ const drag=useRef<{a:Point,last:Point,g:Grid,seen:Set<number>,pan:number[],clien
 const g=draft||p.g,w=g[0].length,h=g.length,[W,H]=size,{r,i,done}=p.p,cr=row(p.g,p.b,r),cmd=cr.commands[i],cx=Math.max(0,cmd?.x??0),cy=h-r
 const ratio=(view==='실제 비율'||view==='편물')&&p.gauge.x?p.gauge.y/p.gauge.x:1
 let u=Math.max(.1,Math.min((W-80)/w,(H-60)/h/ratio))*zoom/100
-if(focus)u=Math.max(18,Math.min(48,W/w))
-const v=u*ratio,X=focus?Math.min(Math.max((W-w*u)/2,W/2-(cx+.5)*u),Math.max(32,(W-w*u)/2)):(W-w*u)/2+pan[0],Y=focus?H/2-(Math.min(h-1,cy)+.5)*v:(H-h*v)/2+pan[1]
+if(focus)u=Math.max(28,Math.min(56,W/w))
+const v=u*ratio,X=focus?W/2-(cx+.5)*u:(W-w*u)/2+pan[0],Y=focus?H/2-(Math.min(h-1,cy)+.5)*v:(H-h*v)/2+pan[1]
 useLayoutEffect(()=>{const ro=new ResizeObserver(([a])=>resize([a.contentRect.width,a.contentRect.height]));ro.observe(ref.current!);return ()=>ro.disconnect()},[])
 useLayoutEffect(()=>{
 const el=ref.current!,c=el.getContext('2d')!,d=devicePixelRatio
@@ -43,7 +43,7 @@ c.globalAlpha=1
 }
 if(!yarn&&lines&&view!=='흑백'){
 c.fillStyle=active?'#bb650e':'#72776e'
-if(v>13||n%span===0||n===1){c.fillText(String(n),X-17,b+v/2);c.fillText(dir?'←':'→',X+w*u+16,b+v/2)}
+if(v>13||n%span===0||n===1||active){c.fillText(String(n),X-17,b+v/2);c.fillText(dir?'←':'→',X+w*u+16,b+v/2)}
 }
 }
 if(lines&&!yarn&&view!=='흑백'){
@@ -53,6 +53,7 @@ for(let y=0;y<=h;y++)line(X,Y+y*v,X+w*u,Y+y*v,(h-y)%span===0||!y)
 }
 if(view==='겹쳐 보기'){c.globalAlpha=opacity/100;c.drawImage(raw,X,Y,w*u,h*v);c.globalAlpha=1}
 if(r&&!yarn){const q=cr.groups[cmd.group];c.fillStyle='#eeb55538';c.fillRect(X+Math.min(q.x,q.last)*u,Y+cy*v,(1+Math.abs(q.x-q.last))*u,v);c.strokeStyle='#e68321';c.lineWidth=2;c.strokeRect(X+cx*u,Y+cy*v,u,v);c.setLineDash([3,2]);let nx=cx+(rtl(r,p.b)?-1:1);if(nx>=0&&nx<w)c.strokeRect(X+nx*u,Y+cy*v,u,v)}
+if(focus&&r){c.setLineDash([]);c.fillStyle='#b56619';c.font='bold 16px sans-serif';c.fillText('R'+r+' '+cr.arrow,W/2,H/2+v)}
 if(sel){let [x,y,a,b]=sel;c.setLineDash([5,3]);c.strokeStyle='#5289b0';c.fillStyle='#80b4ee33';c.fillRect(X+x*u,Y+y*v,a*u,b*v);c.strokeRect(X+x*u,Y+y*v,a*u,b*v)}
 },[p,size,pan,draft,lines,zoom,view,raw,sel,opacity,bg,span,focus])
 function at(e:React.PointerEvent):Point{let z=ref.current!.getBoundingClientRect();return [Math.floor((e.clientX-z.left-X)/u),Math.floor((e.clientY-z.top-Y)/v)]}
