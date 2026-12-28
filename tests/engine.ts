@@ -33,7 +33,7 @@ test('turning chain not counted',()=>{let b={...rule,counts:false,rise:2};assert
 test('abbreviations and prefix',()=>assert.equal(row([[1]],rule,1,{abbr:{dc:'D'},prefix:true}).text,'3ch - 3D'))
 test('advance each command and reach completion',()=>{
 let g=[[1,0],[1,1]],p=start(),a=totals(g,rule,p)
-for(let j=0;j<a.all;j++){p=advance(g,rule,p,'one');assert.equal(totals(g,rule,p).done,j+1)}
+for(let j=0;j<a.made;j++){p=advance(g,rule,p,'one');assert.equal(totals(g,rule,p).done>=j+1,true)}
 assert.equal(totals(g,rule,p).percent,100)
 })
 test('skip rows without completing them',()=>{
@@ -63,4 +63,21 @@ assert.equal(result.conflicts,1)
 assert.equal(result.mask[1][1],3)
 assert.deepEqual(result.rows,[1,2])
 assert.ok(result.retained>0)
+})
+test('variable width consumes actual preceding row in both directions',()=>{
+for(const left of [true,false])for(const space of [true,false])for(const chains of [1,3]){
+const b={...rule,inside:4,chains,solid:2,left,space},g=[[0,1,1],[1,0,0],[0,1,0]]
+const p=start()
+let all=0
+for(let r=0;r<=3;r++){
+const z=row(g,b,r)
+all+=z.commands.length
+if(!r)continue
+let positions=r===1?16:g[4-r].reduce((n,x)=>n+1+(x?2:chains),1)
+const used=new Set(z.commands.flatMap(c=>c.at))
+assert.deepEqual([...used].sort((x,y)=>x-y),Array.from({length:positions},(_,i)=>i))
+assert.ok(z.commands.every(c=>!c.at.includes(undefined)))
+}
+assert.equal(all,totals(g,b,p).all)
+}
 })

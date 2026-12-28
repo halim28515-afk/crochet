@@ -138,3 +138,15 @@ main{flex-direction:column}.touchCounter{width:100%;border-top:1px solid var(--b
 @media(max-width:365px){.viewPicker button{padding:4px;font-size:11px}}
 @media(max-height:550px) and (orientation:landscape){.touchBar{display:flex;position:absolute;right:5px;top:47px;width:275px;padding:0;z-index:1}.touchBar>button span{display:none}.touchBar button{font-size:11px;min-width:20px;padding:4px}.touchCounter{padding-top:45px}}
 article{min-height:0}.touchCounter{flex-shrink:0}.board canvas{min-width:0}
+.countBar{display:flex;gap:7px;margin-top:14px;align-items:stretch;flex-shrink:0}
+.countBar button{flex:1;padding:0 3px;height:44px;font-size:13px;min-width:0;border-radius:8px;-webkit-touch-callout:none;touch-action:manipulation;user-select:none}
+.countBar button:active{background:#afbfaa;color:#233323}
+.jumpBtn{background:var(--cream);border:1px solid var(--border)}
+.touchCounter .countBar{margin:0}.touchCounter .countBar button{height:50px;font-size:15px}
+.touchCounter .chip{justify-content:center;color:#975a26;font-size:20px}
+.touchCounter>.between{min-height:40px}
+.work>.countBar{justify-content:center;border-top:1px solid var(--border);padding:12px 10px calc(12px + env(safe-area-inset-bottom));margin:0;background:var(--paper)}
+.work>.countBar button{font-size:min(1.1em,4.2vw);height:64px;max-width:185px;border-radius:11px}
+.rowPicker{display:grid;grid-template-columns:repeat(auto-fill,minmax(55px,1fr));gap:7px}
+.rowPicker button{border:1px solid var(--border);min-height:44px}
+@media(max-height:540px){.work>.countBar{padding:4px}.work>.countBar button{height:46px}}

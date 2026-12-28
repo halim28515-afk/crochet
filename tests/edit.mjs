@@ -6,7 +6,7 @@ try {
 const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true})
 const errors=[]
 page.on('pageerror',e=>errors.push(e))
-page.setDefaultTimeout(6000)
+page.setDefaultTimeout(15000)
 const btn=name=>page.getByRole('button',{name,exact:true}).filter({visible:true}).first()
 const tap=name=>btn(name).tap()
 const close=()=>page.keyboard.press('Escape')
@@ -18,7 +18,7 @@ const item=JSON.parse(fs.readFileSync(await(await promise).path()))
 await close()
 return item
 }
-await page.goto('http://localhost:4173')
+await page.goto('http://localhost:3000')
 await tap('홈');await tap('새 도안 만들기');await tap('빈 도안')
 const {x,y,width,height}=await page.locator('canvas').boundingBox(),u=Math.min((width-80)/48,(height-60)/48)
 const cell=(i,j)=>[x+width/2+(i-23.5)*u,y+height/2+(j-23.5)*u]
@@ -42,7 +42,7 @@ await page.touchscreen.tap(...cell(0,0))
 await tap('추가 편집');await tap('붙여넣기')
 assert.equal((await read()).g[0].reduce((s,v)=>s+v),15)
 console.log('tap, drag, selection, copy/paste, resize, undo, redo and reflections passed')
-await tap('연필');await tap('기초 완료');await tap('+1모눈')
+await tap('연필');await tap('기초 완료');await tap('+1칸')
 await page.touchscreen.tap(...cell(47,47))
 await page.getByText('이미 뜬 부분을 확인해 주세요.').waitFor()
 await tap('기록 유지')

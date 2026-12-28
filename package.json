@@ -6,7 +6,9 @@
   "scripts": {
     "test": "node --test tests/*.ts",
     "dev": "vite --host 0.0.0.0 --port 3000",
-    "build": "tsc && vite build && node offline.mjs && node standalone.mjs"
+    "build": "tsc && vite build && node offline.mjs && node standalone.mjs",
+    "test:browser": "node tests/counter.mjs && node tests/views.mjs && node tests/edit.mjs && node tests/browser.mjs",
+    "start": "node preview.mjs"
   },
   "keywords": [],
   "author": "",

@@ -1,11 +1,12 @@
+import {CounterBar,RowPicker} from './CounterBar'
 import {RevisionDialog} from './RevisionDialog'
 import {correctedRows} from './revision'
 import React,{useState as state,useEffect,useMemo,useRef} from 'react'
 import {createRoot} from 'react-dom/client'
 import {get,set,del,values} from 'idb-keyval'
-import {FolderOpen,Plus,Undo2,Redo2,Download,Play,Settings2,ChevronDown,Image as Pic,Type,SlidersHorizontal,Grid3X3,BookOpen,Eye,Columns2,PanelLeft,PanelRight,CloudCheck,CloudUpload,Ruler,Info,ChevronRight,X,Grid2X2,Layers,Scan,Expand,Timer,Bookmark,Pause,ArrowLeft,ArrowRight,Star,Trash2,Copy,Check,Home,Mic,Maximize,Clock3,Link2,Unlink,FileText,PencilLine,RefreshCcw} from 'lucide-react'
-import {advance,row,totals,grid,rule,dictionary,start,reconcile,type Progress,type Grid} from './engine'
-import {snapshot,project,type Project,type Version} from './model'
+import {FolderOpen,Plus,Undo2,Redo2,Download,Play,Settings2,ChevronDown,Image as Pic,Type,SlidersHorizontal,Grid3X3,BookOpen,PanelLeft,PanelRight,CloudCheck,CloudUpload,Ruler,ChevronRight,X,Grid2X2,Layers,Scan,Expand,Timer,Bookmark,Pause,ArrowLeft,Star,Trash2,Copy,Home,Maximize,Link2,Unlink,PencilLine,RefreshCcw} from 'lucide-react'
+import {advance,row,totals,grid,rule,dictionary,start,type Progress,type Grid} from './engine'
+import {snapshot,validate,project,type Project,type Version} from './model'
 import {Board,crop,paste,type Point,type Box,tools} from './Board'
 import {render,sample,samples,layer,options,thumb,prepare,modes,loadFont,type Source} from './source'
 import {Export} from './export'
@@ -25,7 +26,7 @@ const sizeOf=({g,gauge:t}:Project)=>t.x&&t.y?(t.x*g[0].length).toFixed(1)+' × '
 const Speech=(window as any).SpeechRecognition||(window as any).webkitSpeechRecognition
 function App({initial}:{initial:Project}){
 const [a,update]=state(initial),[modal,open]=state(''),[tool,setTool]=state(0),[view,see]=state('모눈 도안'),[zoom,setZoom]=state(100),[coord,point]=state<Point>([0,0]),[sel,select]=state<Box|null>(null),[clip,copy]=state<Grid|null>(null),[left,L]=state(innerWidth>900),[right,R]=state(innerWidth>900),[tab,tabTo]=state(0),[layerId,choose]=state(0),[message,msg]=state(''),[saved,save]=state(''),[list,listing]=state<Project[]>([]),[filter,filterBy]=state('전체'),[mode,format]=state(0),[actual,ratioView]=state(false),[span,interval]=state(5),[work,focus]=state(false),[running,run]=state(false),[closeup,center]=state(true),[dark,night]=state(false),[font,fontsize]=state(16),[bright,brightness]=state(100),[locked,lock]=state(true),[gm,gmode]=state(0),[measure,measureTo]=state([0,0,10,10]),[presets,preset]=state<Record<string,typeof rule>>(JSON.parse(prefsStorage.presets||'{}')),[voice,speak]=state(false),[key,bind]=state(prefsStorage.pedal||' '),[wake,awake]=state(false),[sound,beep]=state(false),[page,browse]=state(0)
-const [pending,review]=state<Version|null>(null);const upload=useRef<HTMLInputElement>(null),timer=useRef(0),action=useRef((v:string)=>{})
+const [pending,review]=state<Version|null>(null);const upload=useRef<HTMLInputElement>(null),timer=useRef(0),action=useRef((_v:string)=>{})
 const {g,l,o,p,b,s,gauge,history:H}=a,w=g[0].length,h=g.length,{r,i}=p,t=useMemo(()=>totals(g,b,p),[g,b,p]),cur=row(g,b,r,s,p.done[r]),cmd=cur.commands[i],group=cur.groups[cmd.group],src=l[layerId]||l[0],idx=l.indexOf(src)
 const result=useMemo(()=>render(l,w,h,o,gauge.x?gauge.y/gauge.x:1),[l,w,h,o,gauge]),raw=result.raw
 const rawURL=useMemo(()=>raw.toDataURL(),[raw]);function notify(v:string){msg(v);clearTimeout(timer.current);timer.current=window.setTimeout(()=>msg(''),3500)}
@@ -56,23 +57,11 @@ if(!files?.length)return
 try{let layers=await Promise.all(Array.from(files).map(async f=>{let v={...layer,name:f.name,src:await fileData(f)};await prepare(v);return v}))
 change({l:add?[...l,...layers]:layers,o:{...options}},true);choose(add?l.length:0);tabTo(0);see('모눈 도안');open('');if(upload.current)upload.current.value=''}catch{notify('지원되는 이미지 파일을 확인해 주세요.')}}
 function position(next:Progress){patch({p:next,history:{...H,back:[...H.back.slice(-99),p],forward:[]}});browse(Math.max(0,next.r-1))}
-function go(n:number,index=0){if(n>=0&&n<=h)position({...p,r:n,i:index})}
+function go(n:number,index=0){if(n>=0&&n<=h){patch({p:{...p,r:n,i:index}});browse(Math.max(0,n-1))}}
 function jump(n:number,x:number){if(n<1||n>h)return;const j=row(g,b,n).commands.findIndex(z=>z.x===x);if(j>=0){go(n,j);point([x,h-n]);if(!work&&innerWidth>900)R(true)}}
 function count(k:string){
-if(k==='undo'||k==='redo'){let back=k==='undo',stack=back?H.back:H.forward,v=stack.at(-1);if(v)patch({p:v,history:{...H,back:back?stack.slice(0,-1):[...H.back,p],forward:back?[...H.forward,p]:stack.slice(0,-1)}});return}
+if(k==='undo'||k==='redo'){let back=k==='undo',stack=back?H.back:H.forward,v=stack.at(-1);notify(v?(back?'직전 완료를 취소했습니다':'다시 완료했습니다'):'변경할 기록이 없습니다');if(v)patch({p:v,history:{...H,back:back?stack.slice(0,-1):[...H.back,p],forward:back?[...H.forward,p]:stack.slice(0,-1)}});return}
 if(k==='next')return go(r+1)
-if(k==='prev')return go(r-1)
-if(k.startsWith('-')){
-let j=i-1
-if(k==='-repeat')j=group.first+cmd.rep*group.unit-1
-if(k==='-cell')while(j>=0&&cur.commands[j].x===cmd.x)j--
-let n=r;if(j<0&&n){n--;j=row(g,b,n).commands.length-1}
-if(j<0)return
-const prev=row(g,b,n),item=prev.commands[j],part=prev.groups[item.group]
-if(k==='-cell'&&n)j=prev.commands.findIndex(z=>z.x===item.x)
-if(k==='-repeat')j=part.first+part.unit*item.rep
-go(n,j);return
-}
 if(t.percent===100)return notify('작품 완성!')
 const v=advance(g,b,p,k);position(v)
 let complete=totals(g,b,v).percent===100
@@ -81,7 +70,7 @@ else if(v.r!==r)notify((v.done[r].includes('0')?'미완료 명령이 남아 있�
 if(sound&&(v.r!==r||k==='repeat'||(v.i-group.first)%group.unit===0)){navigator.vibrate?.(90);const ctx=new AudioContext(),osc=ctx.createOscillator(),gain=ctx.createGain();gain.gain.value=.05;osc.connect(gain).connect(ctx.destination);osc.start();osc.stop(ctx.currentTime+.1);osc.onended=()=>ctx.close()}
 }
 action.current=count
-useEffect(()=>{if(!voice)return;const rec=new Speech();rec.lang='ko-KR';rec.continuous=true;rec.onresult=(e:any)=>{let v=e.results[e.resultIndex][0].transcript.replace(/\s/g,'');const k=({'한코':'one','다음':'one','한칸':'cell','한번':'repeat','다음단':'next','이전':'-one','취소':'undo'} as Record<string,string>)[v];if(k)action.current(k)};rec.onerror=()=>notify('음성 인식 권한 또는 연결 확인');rec.onend=()=>speak(false);rec.start();return ()=>rec.abort()},[voice])
+useEffect(()=>{if(!voice)return;const rec=new Speech();rec.lang='ko-KR';rec.continuous=true;rec.onresult=(e:any)=>{let v=e.results[e.resultIndex][0].transcript.replace(/\s/g,'');const k=({'한코':'one','다음':'one','한칸':'cell','다음단':'next','취소':'undo'} as Record<string,string>)[v];if(k)action.current(k)};rec.onerror=()=>notify('음성 인식 권한 또는 연결 확인');rec.onend=()=>speak(false);rec.start();return ()=>rec.abort()},[voice])
 useEffect(()=>{function keys(e:KeyboardEvent){if(pending){if(e.key==='Escape')review(null);return}
 if(e.key==='Escape')return open('');if((e.target as HTMLElement).matches('input,textarea,select')||modal)return
 if(work&&e.key===key){e.preventDefault();count('one');return}
@@ -90,7 +79,7 @@ else if(e.key==='Delete'&&sel)edit(paste(g,grid(sel[2],sel[3]),sel[0],sel[1]))
 else if('peflqoshv'.includes(e.key))setTool('peflqoshv'.indexOf(e.key))}
 function pasteFile(e:ClipboardEvent){if(e.clipboardData?.files.length)files(e.clipboardData.files)}
 window.addEventListener('keydown',keys);window.addEventListener('paste',pasteFile);return ()=>{window.removeEventListener('keydown',keys);window.removeEventListener('paste',pasteFile)}})
-async function load(item:Project){try{await Promise.all(item.l.map(prepare));if(!item.g.length||item.g.length>600||item.g[0].length>600||!item.g[0].length||item.g.some(z=>z.length!==item.g[0].length||z.some(v=>v!==0&&v!==1))||!row(item.g,item.b,item.p.r).commands[item.p.i])throw Error();update(snapshot(item));choose(0);tabTo(+!!item.l[0].text);select(null);point([0,0]);setZoom(100);open('');see('모눈 도안');browse(0);run(false);focus(false)}catch{notify('프로젝트 파일을 열 수 없습니다')}}
+async function load(item:Project){try{validate(item);await Promise.all(item.l.map(prepare));update(snapshot(item));choose(0);tabTo(+!!item.l[0].text);select(null);point([0,0]);setZoom(100);open('');see('모눈 도안');browse(0);run(false);focus(false)}catch{notify('프로젝트 파일을 열 수 없습니다')}}
 async function saveAs(){
 const name=prompt('다른 이름으로 저장',a.name+' 복사')
 if(!name?.trim())return
@@ -112,8 +101,7 @@ const displaySource=useMemo(()=>view==='흑백'?result.binary():raw,[view,result
 const viewPicker=<div className="viewPicker">{views.map(v=><button key={v} className={view===v?'active':''} aria-pressed={view===v} onClick={()=>{see(v);setZoom(v==='기호 도안'&&w>32?210:100);select(null)}}>{v}</button>)}</div>
 const board=<Board key={a.id} {...{p:a,raw:displaySource,edit,jump,focus:work&&closeup,view:work?'모눈 도안':view,more:()=>open('도안 편집'),coord:point,sel,select,actual,span,zoom:work?100:zoom,setZoom,tool:work?8:tool,setTool}}/>
 const progress=<div className="progress"><div className="between"><b>작업 진행률</b><strong>{t.percent}%</strong></div><div><div style={{width:t.percent+'%'}}/></div></div>
-const stepLabel=(cmd.k==='sk'?'sk '+cmd.skip:cmd.k==='turn'?'돌리기':cmd.k==='join'?'재연결':'+1코')
-const controls=<div className="controls"><button title="이전 코로 이동" onClick={()=>count('-one')}><ArrowLeft/></button>{[stepLabel,'+1모눈','+1반복',r?'단 완료':'기초 완료'].map((v,j)=><button className={j===0?'primary':'outline'} key={v} disabled={!r&&j===1} onClick={()=>count(['one','cell','repeat','row'][j])}>{v}</button>)}{work&&<button title="다음 단" onClick={()=>go(r+1)} disabled={r===h}><ArrowRight/></button>}</div>
+const controls=<CounterBar r={r} count={count} jump={()=>open('단 이동')}/>
 const counter=<><div className="between"><b>{r?r+' / '+h+'단 '+cur.arrow:'기초 사슬'}</b><span>{cur.commands.slice(0,i).reduce((v,c)=>v+c.made,0)+cmd.made} / {cur.made}코</span></div>{!!r&&<div className="between"><span>모눈 {cur.arrow==='←'?w-cmd.x:cmd.x+1} / {w}</span><span>반복 {cmd.rep+1} / {group.count}</span></div>}</>
 const input=<input hidden type="file" multiple accept="image/jpeg,image/png,image/webp,image/svg+xml" ref={upload} onChange={e=>files(e.target.files)}/>
 const preview=<img className="object-contain" src={rawURL} alt="원본"/>
@@ -134,7 +122,7 @@ const leftPanel=<aside className="left">
 </section>
 {[['도안 품질 보정',SlidersHorizontal],['게이지 설정',Ruler],['도안 편집',Grid2X2]].map(([name,I]:any)=><button className="fold" key={name} onClick={()=>open(name)}><I/>{name}<ChevronRight/></button>)}
 </aside>
-const rightPanel=<aside className="right"><section><h2><Timer/>뜨개 카운터<button title="오른쪽 패널 닫기" onClick={()=>R(false)}><PanelRight/></button><button title="카운터 조작" onClick={()=>open('카운터')}><Settings2/></button></h2>{progress}{counter}{controls}</section>
+const rightPanel=<aside className="right"><section><h2><Timer/>뜨개 카운터<button title="오른쪽 패널 닫기" onClick={()=>R(false)}><PanelRight/></button></h2>{progress}{counter}{controls}</section>
 <section><h2><BookOpen/>단별 설명서<button title="전체 설명서" onClick={()=>{browse(Math.max(0,r-1));open('단별 설명서')}}><Expand/></button></h2>
 <div className="between"><select value={mode} onChange={e=>format(+e.target.value)}>{['약어 축약','상세 약어','모눈','기호 도안'].map((v,j)=><option key={v} value={j}>{v}</option>)}</select></div>
 {Array.from({length:Math.min(10,h+1)},(_,j)=>line(Math.max(0,Math.min(h-9,r-1))+j))}
@@ -150,14 +138,12 @@ const touchBar=<div className="touchBar">
 {viewPicker}
 <button title="보기 설정" onClick={()=>open('보기 설정')}><SlidersHorizontal/></button></div>
 const touchCounter=<div className="touchCounter">
-<div className="between"><button className="rowTitle" onClick={()=>open('카운터')}>{r?'R'+r+' / '+h+' '+cur.arrow:'기초 사슬'}<ChevronDown/></button><span>{cur.commands.slice(0,i).reduce((v,c)=>v+c.made,0)+cmd.made} / {cur.made}코</span><div className="grow"/><strong style={{color:"var(--sage)"}}>{t.percent}%</strong></div>
+<div className="between"><b className="rowTitle">{r?'R'+r+' / '+h+' '+cur.arrow:'기초 사슬'}</b><span>{cur.commands.slice(0,i).reduce((v,c)=>v+c.made,0)+cmd.made} / {cur.made}코</span><div className="grow"/><strong style={{color:"var(--sage)"}}>{t.percent}%</strong></div>
 <div className="track"><div style={{width:t.percent+'%'}}/></div>
-<div className="touchInstruction"><button className="chip" title="현재 명령" onClick={()=>open('카운터')}>{s.abbr[cmd.k]||cmd.k}</button>
+<div className="touchInstruction"><span className="chip">{s.abbr[cmd.k]||cmd.k}{cmd.skip||''}</span>
 <button className="desc" onClick={()=>open('단별 설명서')}>{r?group.label:'사슬뜨기'}<small>{r?(cmd.rep+1)+' / '+group.count+'회':'기초 '+t.f+'코'}</small></button>
-<div className="grow"/><button title="카운터 실행 취소" disabled={!H.back.length} onClick={()=>count('undo')}><Undo2/></button></div>
-<div className="touchKeys"><button title="이전 위치" onClick={()=>count('-one')}><ArrowLeft/></button>
-<button className="primary" onClick={()=>count('one')}>{stepLabel}</button><button className="outline" onClick={()=>count(r?'cell':'row')}>{r?'+1모눈':'기초 완료'}</button>
-{r>0&&<button className="outline" onClick={()=>count('repeat')}>+1반복</button>}</div>
+</div>
+{controls}
 <div className="padDetail"><h2><BookOpen/>단별 설명서<button onClick={()=>open('단별 설명서')}><Expand/></button></h2>
 {Array.from({length:Math.min(5,h+1)},(_,j)=>line(Math.max(0,Math.min(h-4,r-1))+j,0))}
 <button className="outline full" onClick={()=>open('단별 메모')}><Bookmark/>단별 메모</button></div></div>
@@ -166,8 +152,8 @@ const head=<header><button className="brand" onClick={home}><img src="/yarn.svg"
 return <div className={work&&dark?'app dark':'app'} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();files(e.dataTransfer.files)}}>
 {input}
 {work?<div className="work" style={{fontSize:font,filter:'brightness('+bright+'%)'}}><header><button onClick={()=>begin(false)}><ArrowLeft/> 편집</button><b>{a.name}</b><div className="grow"/><button onClick={()=>run(!running)}>{running?<Pause/>:<Play/>}{time(a.seconds)}</button><button disabled={!document.fullscreenEnabled} title={document.fullscreenEnabled?'전체 화면':'전체 화면 미지원 · 홈 화면에 추가해 주세요'} onClick={()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.()}><Maximize/></button><button onClick={()=>open('작업 환경')}><Settings2/></button></header>
-<div className="workbody">{progress}{counter}<div className="between"><button onClick={()=>center(!closeup)}><Scan/>{closeup?'전체 도안':'현재 단'}</button><button onClick={()=>open('단별 메모')}><Bookmark fill={a.marks.includes(r)?'currentColor':'none'}/>메모</button><button onClick={()=>open('카운터')}>위치 이동 · 취소</button></div>{board}
-{line(r,0)}<div className="big">{t.percent===100?'완성!':(s.abbr[cmd.k]||cmd.k)} <small>{dictionary[cmd.k]} {cmd.into&&'in '+cmd.into}</small></div>
+<div className="workbody">{progress}{counter}<div className="between"><button onClick={()=>center(!closeup)}><Scan/>{closeup?'전체 도안':'현재 단'}</button><button onClick={()=>open('단별 메모')}><Bookmark fill={a.marks.includes(r)?'currentColor':'none'}/>메모</button></div>{board}
+{line(r,0)}<div className="big">{t.percent===100?'완성!':(s.abbr[cmd.k]||cmd.k)+(cmd.skip||'')} <small>{dictionary[cmd.k]} {cmd.into&&'in '+cmd.into}</small></div>
 <div>{group.label}　{cmd.rep+1} / {group.count}회　·　다음 {cur.commands[i+1]?.k??(r<h?'ch':'끝')}</div>
 <div>{a.notes[r]}</div><details><summary>개별 명령과 완료 상태</summary>{line(r,1)}</details></div>{controls}</div>:<>
 {head}{touchHead}<main>{left&&leftPanel}<article>{touchBar}
@@ -258,13 +244,15 @@ if(j){const height=correctedRows(h,gauge,gaugeNext);if(!t.done&&!confirm(w+' × 
 {field('실 종류 · 굵기',<input value={gauge.yarn} onChange={e=>patch({gauge:{...gauge,yarn:e.target.value}})}/>)}{field('바늘 호수',<input value={gauge.hook} onChange={e=>patch({gauge:{...gauge,hook:e.target.value}})}/>)}
 {btn('게이지 지우기',()=>patch({gauge:{...gauge,x:0,y:0}}))}</>}
 case '설정':return <>{actions(['뜨개 규칙','약어 관리','게이지 설정','작업 환경','내 프로젝트','내보내기'],j=>j===4?home():open(['뜨개 규칙','약어 관리','게이지 설정','작업 환경','','내보내기'][j]))}
-<h3>단축키</h3><p>P 연필 · E 지우개 · F 채우기 · S 선택 · H 화면 이동 · V 위치 확인</p><p>Ctrl / ⌘ + Z 실행 취소 · Shift + Z 다시 실행 · C 복사 · V 붙여넣기 · S 저장</p>
+<p>카운터의 완료 버튼을 길게 누르면 직전 완료를 취소합니다.</p><h3>단축키</h3><p>P 연필 · E 지우개 · F 채우기 · S 선택 · H 화면 이동 · V 위치 확인</p><p>Ctrl / ⌘ + Z 실행 취소 · Shift + Z 다시 실행 · C 복사 · V 붙여넣기 · S 저장</p>
 <p>프로젝트는 현재 브라우저에 저장됩니다. 다른 기기로 옮길 때는 JSON을 사용하세요.</p></>
 case '뜨개 규칙':{
 function rules(q:Partial<typeof b>){change({b:{...b,...q}})}
 return <>{field('기둥 종류',opt(b.post,['sc','hdc','dc','tr'],post=>rules({post,rise:['sc','hdc','dc','tr'].indexOf(post)+1})))}
-{field('내부 코 · 빈칸 사슬 · 채움 내부 코',<Num v={b.inside} max={10} change={inside=>rules({inside,chains:inside,solid:inside})}/>)}
-<p>같은 폭을 유지하도록 세 값이 연동됩니다. 경계 기둥은 한 번만 뜹니다.</p>
+{field('기초 모눈 내부 코',<Num v={b.inside} max={10} change={inside=>rules({inside})}/>)}
+{field('빈 모눈 사슬 수',<Num v={b.chains} max={10} change={chains=>rules({chains})}/>)}
+{field('채움 내부 코',<Num v={b.solid} max={10} change={solid=>rules({solid})}/>)}
+<p>경계 기둥은 공유합니다. 이전 단의 내부 코가 남으면 건너뛰고, 부족하면 마지막 내부 코에 더 뜹니다. 폭이 다르면 편물이 늘거나 줄 수 있습니다.</p>
 {field('기둥코',<Num v={b.rise} max={10} change={rise=>rules({rise})}/>)}
 {(['counts','base','space','left','reverse','turn','finish'] as const).map((k,j)=>check(['기둥코가 첫 기둥을 대신함','별도 바탕단 위에서 시작 (+1코, 바탕단 별도 작업)','사슬 공간에 뜨기','왼손잡이','첫 단 방향 반대로','왕복뜨기 (해제 시 매 단 실 재연결)','마지막 빼뜨기'][j],b[k],v=>rules({[k]:v})))}
 <p>기초 ch{t.f} 후 기둥 ch{b.rise} · 1단 {row(g,b,1).arrow}</p>
@@ -275,18 +263,12 @@ case '약어 관리':return <>{check('횟수 먼저 표기 (3dc)',s.prefix,prefi
 case '단별 설명서':return <>{opt(['약어 축약','상세 약어','모눈','기호 도안'][mode],['약어 축약','상세 약어','모눈','기호 도안'],v=>format(['약어 축약','상세 약어','모눈','기호 도안'].indexOf(v)))}
 <div className="between">{btn('이전',()=>browse(Math.max(0,page-10)),!page)}<Num v={page} min={0} max={h} change={browse}/>{btn('다음',()=>browse(Math.min(h,page+10)),page+10>h)}</div>
 {Array.from({length:Math.min(10,h-page+1)},(_,j)=><div key={j}>{line(page+j)}<small>{row(g,b,page+j).made}코 · {a.notes[page+j]}</small></div>)}</>
-case '카운터':return <>{counter}{line(r,0)}{controls}
-{field('단 이동 (0은 기초)',<Num v={r} min={0} max={h} change={n=>go(n)}/>)}
-{r>0&&field('작업 순서 기준 모눈',<Num v={cur.arrow==='←'?w-cmd.x:cmd.x+1} max={w} change={n=>jump(r,cur.arrow==='←'?w-n:n-1)}/>)}
-{field('반복 이동',<Num v={cmd.rep+1} max={group.count} change={n=>go(r,group.first+(n-1)*group.unit)}/>)}
-{actions(['이전 코','이전 모눈','이전 반복','이전 단','다음 단','실행 취소','다시 실행'],j=>count(['-one','-cell','-repeat','prev','next','undo','redo'][j]))}
-{btn('현재 단 다시 시작',()=>position({r,i:0,done:{...p.done,[r]:''}}))}{btn('모두 초기화',()=>{if(confirm('작업 기록을 초기화할까요?'))position(start())})}{btn('단별 메모',()=>open('단별 메모'))}
-<p>위치 이동 시 완료 기록은 유지됩니다.</p></>
+case '단 이동':return <RowPicker p={p} height={h} go={n=>{if(n!==r)go(n,Math.max(0,p.done[n]?.indexOf('0')??0));open('')}}/>
 case '작업 환경':return <>{check('다크 모드',dark,night)}{range('글자 크기',font,fontsize,14,32)}{range('화면 밝기',bright,brightness,40)}
 {navigator.wakeLock?check('화면 켜 두기',wake,awake):'브라우저에서 화면 켜기를 지원하지 않습니다.'}
 {check('반복 및 단 완료 알림',sound,beep)}
 {Speech?check('한국어 음성 인식',voice,speak):'이 브라우저는 음성 인식을 지원하지 않습니다.'}
-<p>다음 · 한 코 · 한 칸 · 한 번 · 다음 단 · 이전 · 취소</p>
+<p>다음 · 한 코 · 한 칸 · 다음 단 · 취소</p>
 {field('키보드 · HID 페달 (+1코)',<input readOnly value={key===' '?'Space':key} onKeyDown={e=>{e.preventDefault();prefsStorage.pedal=e.key;bind(e.key)}}/>)}<p>입력란에서 사용할 키를 누르세요. 키 입력으로 인식되는 페달을 지원합니다.</p></>
 case '단별 메모':return <>{check(r+'단 북마크',a.marks.includes(r),v=>patch({marks:v?[...a.marks,r]:a.marks.filter(x=>x!==r)}))}
 <textarea placeholder="실 교체, 색상, 작업 메모" value={a.notes[r]||''} onChange={e=>patch({notes:{...a.notes,[r]:e.target.value}})}/>
@@ -295,6 +277,6 @@ case '내보내기':return <Export a={a} raw={raw} size={sizeOf(a)}/>
 }}
 
 }
-async function init(){let a:Project|undefined;try{if(prefsStorage.last)a=await get<Project>(prefsStorage.last);if(a)await Promise.all(a.l.map(prepare))}catch{a=undefined}createRoot(document.getElementById('root')!).render(<App initial={a?snapshot(a):project()}/>)}
+async function init(){let a:Project|undefined;try{if(prefsStorage.last)a=await get<Project>(prefsStorage.last);if(a){validate(a);await Promise.all(a.l.map(prepare))}}catch{a=undefined}createRoot(document.getElementById('root')!).render(<App initial={a?snapshot(a):project()}/>)}
 init()
 if(import.meta.env.PROD && location.protocol!=='file:' && 'serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js')

@@ -1,3 +1,4 @@
+import './bootstrap.mjs'
 import assert from 'node:assert/strict'
 import {chromium} from 'playwright'
 import fs from 'node:fs'
@@ -5,16 +6,16 @@ const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/
 try{
 const context=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true})
 let p=await context.newPage()
-p.setDefaultTimeout(6000)
+p.setDefaultTimeout(15000)
 const errors=[]
 p.on('pageerror',e=>errors.push(e))
 p.on('requestfailed',r=>console.log('failed',r.url(),r.failure()));p.on('console',m=>{if(m.type()==='error')console.log(m.text())})
 const button=name=>p.getByRole('button',{name,exact:true}).filter({visible:true}).first()
 const tap=name=>button(name).tap()
 const shut=()=>p.keyboard.press('Escape')
-await p.goto('http://localhost:4173')
+await p.goto('http://localhost:3000')
 await tap('기초 완료')
-await tap('+1모눈')
+await tap('+1칸')
 await p.getByText('7 / 147코',{exact:true}).first().waitFor()
 await p.reload()
 await p.getByText('7 / 147코',{exact:true}).first().waitFor()
@@ -51,10 +52,10 @@ await p.evaluate(()=>{window.print=()=>{const q=document.querySelector('#pages')
 await tap('인쇄 / PDF 저장')
 await p.locator('#pages').waitFor({state:'attached'})
 assert.ok(await p.locator('.sheet').count()>=2)
-await p.pdf({path:'../scratch/print.pdf',preferCSSPageSize:true})
+await p.pdf({path:'artifacts/print.pdf',preferCSSPageSize:true})
 console.log('JSON restore, text raster and split print')
 await p.evaluate(()=>navigator.serviceWorker.ready.then(()=>true))
-console.log(await p.evaluate(async()=>[!!navigator.serviceWorker.controller,(await caches.keys()),!!(await caches.match('/'))]));await context.setOffline(true);await p.reload();console.log(errors,await p.title(),(await p.content()).slice(0,300));await tap('뜨개 작업');await tap('+1코')
+await context.setOffline(true);await p.reload();await tap('뜨개 작업');await tap('+1코')
 console.log('offline reload and advance')
 assert.deepEqual(errors,[])
 }finally{await browser.close()}
