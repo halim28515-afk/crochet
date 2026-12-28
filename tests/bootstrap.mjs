@@ -1,2 +1,2 @@
-import {mkdirSync} from 'node:fs'
-mkdirSync('artifacts',{recursive:true})
+import { mkdirSync } from "node:fs";
+mkdirSync("artifacts", { recursive: true });
