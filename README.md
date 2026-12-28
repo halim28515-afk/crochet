@@ -11,3 +11,5 @@ React · TypeScript · Canvas · IndexedDB
 
 npm ci
 npm run dev
+
+현재 구현 · 모눈 좌표, 단별 명령, 진행 기록 및 편집 후 기록 대조
