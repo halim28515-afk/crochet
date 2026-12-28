@@ -1,0 +1,50 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {row,rule,grid,start,advance,totals,foundation,reconcile} from '../src/engine.ts'
+for(const [name,g] of Object.entries({singleOpen:[[0]],singleFilled:[[1]],empty:grid(10,4),filled:grid(10,4,()=>1),alternating:grid(7,6,(x,y)=>(x+y)%2),asymmetric:[[1,1,0,0],[1,0,1,1],[0,1,0,0]],spaces:[[1,1],[0,0]],different:[[0,0,1],[0,1,1]]})){
+test(name,()=>{
+let all=0,made=0
+for(let r=0;r<=g.length;r++){
+let z=row(g,rule,r)
+all+=z.commands.length;made+=z.made
+if(r){
+assert.equal(z.made,3+3*g[0].length)
+const xs=z.commands.filter(c=>c.k==='dc'&&c.at[0]%3===0).map(c=>c.x)
+assert.deepEqual(xs,g[0].map((_,x)=>r%2?g[0].length-1-x:x))
+assert.deepEqual(z.commands.filter(c=>c.k==='sk').map(c=>c.x),xs.filter(x=>!g[g.length-r][x]))
+}
+assert.deepEqual(z.groups.flatMap(q=>Array(q.count).fill(z.commands.slice(q.first,q.first+q.unit).map(c=>c.k)).flat()),z.commands.map(c=>c.k))
+}
+assert.equal(totals(g,rule,start()).made,made);assert.equal(totals(g,rule,start()).all,all)
+})}
+test('foundation, first open and filled',()=>{
+assert.equal(foundation(1,rule),3)
+assert.equal(row([[0]],rule,1).text,'ch3 - ch2 sk2 dc')
+assert.equal(row([[1]],rule,1).text,'ch3 - dc*3')
+assert.equal(row([[1],[0]],rule,2).commands[3].into,'sp')
+assert.equal(row([[1],[0]],{...rule,space:false},2).commands[3].into,'ch')
+})
+test('left-handed asymmetric traversal',()=>{
+let g=[[1,1,0],[0,1,1]],b={...rule,left:true}
+assert.equal(row(g,b,1).commands[3].x,0);assert.equal(row(g,b,2).commands[3].x,2)
+assert.equal(row(g,b,2).arrow,'←')
+})
+test('turning chain not counted',()=>{let b={...rule,counts:false,rise:2};assert.equal(foundation(1,b),4);assert.equal(row([[1]],b,1).made,6)})
+test('abbreviations and prefix',()=>assert.equal(row([[1]],rule,1,{abbr:{dc:'D'},prefix:true}).text,'3ch - 3D'))
+test('advance each command and reach completion',()=>{
+let g=[[1,0],[1,1]],p=start(),a=totals(g,rule,p)
+for(let j=0;j<a.all;j++){p=advance(g,rule,p,'one');assert.equal(totals(g,rule,p).done,j+1)}
+assert.equal(totals(g,rule,p).percent,100)
+})
+test('skip rows without completing them',()=>{
+let p=advance([[1],[0]],rule,{...start(),r:2},'row');assert.equal(p.r,0);assert.equal(p.done[1],undefined)
+})
+test('repeat then cell',()=>{
+let g=[[0,0,0]],p=advance(g,rule,{...start(),r:1},'cell')
+assert.equal(p.i,7);p=advance(g,rule,p,'repeat');assert.equal(p.i,11)
+})
+test('keep matching commands on edit',()=>{
+let g=[[1,1]],p=advance(g,rule,{...start(),r:1},'row')
+const q=reconcile(g,[[0,1]],rule,p)
+assert.equal(q.done[1].slice(0,6),'111111');assert.ok(q.done[1].includes('0'))
+})

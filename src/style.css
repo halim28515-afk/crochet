@@ -79,3 +79,50 @@ header>.primary{font-size:12px;padding:0 9px;height:34px}nav{height:44px;gap:1px
 [role=dialog]{padding:0 15px 20px}.actions button{font-size:13px;padding:0 10px}
 }
 #pages{display:none}@media print{#root{display:none}#pages{display:block;color:black;overflow-wrap:anywhere}.sheet{break-after:page}.sheet svg{display:block;margin-top:4mm}#pages p{margin:3mm 0;break-inside:avoid}}
+.touchHead,.touchBar,.touchCounter,.touchNav{display:none}
+.touchSource aside{position:static;width:100%;box-shadow:none;overflow:visible;border:0}.touchSource section{padding:12px 0}.touchSource h2{position:static;padding:0;border:none;font-size:15px}.touchSource section:first-child h2{display:none}
+@media(max-width:1240px),(pointer:coarse){
+body{overscroll-behavior:none;-webkit-text-size-adjust:100%}
+.app{padding-top:env(safe-area-inset-top);padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right);background:var(--paper)}
+button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;min-height:44px;min-width:42px;user-select:none}
+.app>header,main>aside,footer,nav,.mobile{display:none}
+.touchHead,.touchBar,.touchNav,.touchCounter{display:flex;background:var(--paper)}
+.touchHead,.touchBar,.touchNav{align-items:center;justify-content:space-between;padding:4px 16px;border-bottom:1px solid var(--border)}
+.touchHead img{width:38px}.projectTitle{font-size:17px;max-width:52%;justify-content:start;padding-left:3px}.projectTitle b{overflow:hidden;text-overflow:ellipsis}
+.touchHead svg{width:21px;height:21px}.touchHead button:last-child,.touchBar>button,.rowTitle{color:#556f50}
+.touchBar{font-size:14px;background:#fdfcf9;padding:3px 12px;position:relative}
+.switch{display:flex;gap:2px;background:#efefe9;padding:3px;border-radius:9px}.switch button{min-height:31px;min-width:86px;font-size:13px}.switch .active{background:white;box-shadow:0 1px 4px #0001;color:#4f694a;font-weight:650}
+.touchNav{border-top:1px solid var(--border);border-bottom:0;padding:6px 4vw calc(6px + env(safe-area-inset-bottom));color:#71756d;justify-content:space-evenly}
+.touchNav button{width:18%;flex-direction:column;font-size:12px;gap:3px;border-radius:12px}
+.touchNav svg{width:22px;height:22px}.touchNav .active{color:#516c4b}
+.board{padding:14px 0;gap:6px}.toolbar button{width:44px;height:44px}.toolbar svg{width:20px;height:20px}.zoom{gap:1px;padding:1px 4px}.zoom button{height:40px;min-height:40px}
+.touchCounter{border-left:1px solid var(--border);flex-direction:column;width:clamp(285px,29vw,340px);padding:15px 18px;overflow:auto}
+.touchCounter .between button{padding:0;font-weight:650;font-size:16px}.touchCounter .between button:last-child{color:var(--sage)}.touchCounter span{color:var(--muted);font-size:13px}
+.track{height:6px;background:#edeFE9;border-radius:5px;overflow:hidden;flex-shrink:0}.track div{height:100%;background:var(--sage)}
+.touchInstruction,.touchKeys{display:flex;align-items:center;gap:6px;margin:12px 0}
+.chip{font:bold 22px Georgia;background:#f9e9d4;color:#975a26;border-radius:9px;min-width:52px}.desc{flex-direction:column;align-items:start;gap:2px;font-weight:600}.desc small{color:#73786f;font-weight:450}
+.touchKeys{margin:0}.touchKeys button{height:52px;padding:0 6px;border-radius:10px;flex:auto;font-size:15px}.touchKeys button:first-child{flex:none;background:var(--cream)}
+.padDetail{margin-top:25px;border-top:1px solid var(--border);padding-top:18px}
+.line button{min-height:32px;min-width:0}.line>button{min-width:42px}.line{font-size:13px}
+[role=dialog] input:not([type=checkbox],[type=range]),select,textarea{font-size:16px}
+.work>.controls{padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+.work header{min-height:56px}.work header button{height:44px}
+}
+@media(max-width:940px) and (orientation:portrait){
+main{flex-direction:column}.touchCounter{width:100%;border-top:1px solid var(--border);border-left:none;overflow:visible;padding:5px max(16px,5vw) 14px}.padDetail{display:none}.touchInstruction{margin:6px 0}.touchKeys button{height:56px;font-size:16px}.desc{flex-direction:row;gap:10px;align-items:center}
+}
+@media(max-width:680px) and (orientation:portrait){
+.touchHead,.touchBar{padding:2px 8px}.touchHead img{width:32px}.projectTitle{font-size:16px;max-width:44%}.touchBar{font-size:13px}.switch button{min-width:63px;font-size:12px}
+.touchNav{padding:4px 3px calc(4px + env(safe-area-inset-bottom))}.touchNav button{font-size:11px;gap:3px}
+.board{padding:8px 0;gap:2px}.toolbar{border-radius:10px;padding:2px;gap:0;justify-content:space-evenly;width:96%}.toolbar button{min-width:0;width:11.5%;height:41px;min-height:40px}.toolbar button:nth-child(4),.toolbar button:nth-child(5){display:none}.toolbar button:nth-child(6){display:none}
+.zoom button{min-height:36px;height:36px}.touchCounter{padding:0 16px 9px}.touchKeys button{height:48px}.touchInstruction{margin:3px 0}.chip{min-height:35px;font-size:19px}.touchInstruction button{min-height:38px}
+.shade{align-items:end}[role=dialog]{width:100%;border-radius:20px 20px 0 0;padding:0 20px calc(24px + env(safe-area-inset-bottom))}[role=dialog] h2{padding-top:10px}
+}
+@media(max-height:750px) and (orientation:portrait){
+.touchInstruction{display:none}.zoom{position:absolute;bottom:3px;right:4px}.zoom button{min-width:32px;min-height:30px;height:30px}.board{position:relative;padding-bottom:32px}.touchKeys{margin-top:8px}
+}
+@media(max-height:550px) and (orientation:landscape){
+.touchHead{padding:0 10px}.touchBar,.padDetail,.zoom{display:none}.board{padding:2px;gap:0}.toolbar button{width:38px;min-width:30px;min-height:36px;height:36px}.touchNav{padding:0}.touchNav button{flex-direction:row}
+.touchCounter{padding:0 14px}.touchInstruction{margin:3px 0}.touchKeys button{height:44px}.workbody{padding:0}.workbody .board{height:95px}.workbody .progress{display:none}.work>.controls{padding:3px}.work>.controls button{height:42px}
+}
+.toast{bottom:auto;top:calc(60px + env(safe-area-inset-top));pointer-events:none;width:max-content;max-width:94vw;text-align:center}

@@ -1,0 +1,10 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Stitch Studio · 화면 크기 비교</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#eae9e3;color:#344235;font:14px system-ui}nav{display:flex;align-items:center;justify-content:center;gap:6px;height:54px;background:white}button{padding:9px 12px;background:#f4f3ee;color:inherit;border:0;border-radius:8px;font:inherit;cursor:pointer}button.on{background:#627a5e;color:white}main{height:calc(100dvh - 54px);display:grid;place-items:center;overflow:hidden}iframe{position:absolute;border:0;outline:5px solid #39433b;border-radius:14px;background:white;transform-origin:center}</style>
+<nav><button>iPhone</button><button>iPad 세로</button><button>iPad 가로</button><button>데스크톱</button></nav><main><iframe src="/" title="Stitch Studio"></iframe></main>
+<script>
+const buttons=[...document.querySelectorAll('button')],el=document.querySelector('iframe')
+function fit(){const n=Number(location.hash.slice(1))||0,[w,h]=[[390,844],[820,1180],[1194,834],[1440,900]][n]||[390,844]
+buttons.forEach((b,i)=>{b.classList.toggle('on',n===i);b.onclick=()=>location.hash=i})
+el.width=w;el.height=h;el.style.transform='scale('+Math.min((innerWidth-26)/w,(innerHeight-84)/h,1)+')'}
+onhashchange=onresize=fit;fit()
+</script></html>

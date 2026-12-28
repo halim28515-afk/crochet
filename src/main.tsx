@@ -24,7 +24,7 @@ const [a,update]=state(initial),[modal,open]=state(''),[tool,setTool]=state(0),[
 const upload=useRef<HTMLInputElement>(null),timer=useRef(0),action=useRef((v:string)=>{})
 const {g,l,o,p,b,s,gauge,history:H}=a,w=g[0].length,h=g.length,{r,i}=p,t=useMemo(()=>totals(g,b,p),[g,b,p]),cur=row(g,b,r,s,p.done[r]),cmd=cur.commands[i],group=cur.groups[cmd.group],src=l[layerId]||l[0],idx=l.indexOf(src)
 const result=useMemo(()=>render(l,w,h,o,gauge.x?gauge.y/gauge.x:1),[l,w,h,o,gauge]),raw=result.raw
-function notify(v:string){msg(v);clearTimeout(timer.current);timer.current=window.setTimeout(()=>msg(''),3500)}
+const rawURL=useMemo(()=>raw.toDataURL(),[raw]);function notify(v:string){msg(v);clearTimeout(timer.current);timer.current=window.setTimeout(()=>msg(''),3500)}
 function patch(data:Partial<Project>){update(old=>({...old,...data,updated:Date.now()}))}
 function persist(item:Project){save('저장 중');return set(item.id,item).then(()=>{localStorage.last=item.id;save('자동 저장됨')}).catch(()=>save('저장 실패 · JSON 백업 필요'))}
 useEffect(()=>{persist(a)},[a])
@@ -103,10 +103,10 @@ const progress=<div className="progress"><div className="between"><b>작업 진�
 const controls=<div className="controls"><button title="이전 코로 이동" onClick={()=>count('-one')}><ArrowLeft/></button>{['+1코','+1모눈','+1반복',r?'단 완료':'기초 완료'].map((v,j)=><button className={j===0?'primary':'outline'} key={v} disabled={!r&&j===1} onClick={()=>count(['one','cell','repeat','row'][j])}>{v}</button>)}{work&&<button title="다음 단" onClick={()=>go(r+1)} disabled={r===h}><ArrowRight/></button>}</div>
 const counter=<><div className="between"><b>{r?r+' / '+h+'단 '+cur.arrow:'기초 사슬'}</b><span>{cur.commands.slice(0,i).reduce((v,c)=>v+c.made,0)+cmd.made} / {cur.made}코</span></div>{!!r&&<div className="between"><span>모눈 {cur.arrow==='←'?w-cmd.x:cmd.x+1} / {w}</span><span>반복 {cmd.rep+1} / {group.count}</span></div>}</>
 const input=<input hidden type="file" multiple accept="image/jpeg,image/png,image/webp,image/svg+xml" ref={upload} onChange={e=>files(e.target.files)}/>
-const preview=<img className="object-contain" src={raw.toDataURL()} alt="원본"/>
+const preview=<img className="object-contain" src={rawURL} alt="원본"/>
 const settings=<button title="설정" onClick={()=>open('설정')}><Settings2/></button>
 const leftPanel=<aside className="left">
-<section><h2>도안 소스<button title="왼쪽 패널 닫기" onClick={()=>L(false)}><PanelLeft/></button></h2>
+<section><h2>도안 소스<button title="왼쪽 패널 닫기" onClick={()=>modal?open(''):L(false)}><PanelLeft/></button></h2>
 <div className="tabs"><button className={!tab?'active':''} onClick={()=>{tabTo(0);if(src.text)choose(Math.max(0,l.findIndex(x=>!x.text)))}}><Pic/>이미지</button><button className={tab?'active':''} onClick={()=>{tabTo(1);if(!src.text){const j=l.findIndex(x=>x.text);if(j>=0)choose(j);else{choose(l.length);change({l:[...l,{...layer,text:'',name:'빈 도안'}]},true)}}}}><Type/>텍스트</button></div>
 {tab?<><textarea placeholder="글자를 입력하세요" value={src.text} onChange={e=>modify({text:e.target.value})}/><button className="outline full" onClick={()=>{change({l:[src]},true);choose(0)}}>글자만 사용</button></>:<><div className="source">{preview}<button title="레이어 편집" onClick={()=>open('원본 편집')}><Expand/></button></div><button className="upload full" onClick={()=>upload.current?.click()}><CloudUpload/>이미지 업로드</button></>}
 <button className="between full" onClick={()=>open('원본 편집')}><span><Layers/>레이어 및 원본 편집</span><ChevronRight/></button>
@@ -128,6 +128,29 @@ const rightPanel=<aside className="right"><section><h2><Info/>도안 정보<butt
 <div className="between"><select value={mode} onChange={e=>format(+e.target.value)}>{['약어 축약','상세 약어','모눈','기호 도안'].map((v,j)=><option key={v} value={j}>{v}</option>)}</select></div>
 {Array.from({length:Math.min(10,h+1)},(_,j)=>line(Math.max(0,Math.min(h-9,r-1))+j))}
 <button className="outline full" onClick={()=>open('단별 설명서')}>전체 설명서 보기</button></section></aside>
+const touchHead=<div className="touchHead">
+<button onClick={home} title="프로젝트"><img src="/yarn.svg"/></button>
+<button className="projectTitle" onClick={()=>open('프로젝트')}><b>{a.name}</b><ChevronDown/></button>
+<div className="grow"/><button title="실행 취소" disabled={!H.past.length} onClick={()=>undo()}><Undo2/></button>
+<button title="다시 실행" disabled={!H.future.length} onClick={()=>undo(true)}><Redo2/></button>
+<button title="내보내기" onClick={()=>open('내보내기')}><Download/></button></div>
+const touchBar=<div className="touchBar">
+<button onClick={()=>open('도안 소스')}><Layers/>소스</button>
+<div className="switch">{['모눈 도안','편물'].map((v,j)=><button key={v} className={view===v?'active':''} onClick={()=>see(v)}>{j?'미리보기':'도안'}</button>)}</div>
+<button onClick={()=>open('보기 설정')}><SlidersHorizontal/>보기</button></div>
+const touchCounter=<div className="touchCounter">
+<div className="between"><button className="rowTitle" onClick={()=>open('카운터')}>{r?'R'+r+' / '+h+' '+cur.arrow:'기초 사슬'}<ChevronDown/></button><span>{cur.commands.slice(0,i).reduce((v,c)=>v+c.made,0)+cmd.made} / {cur.made}코</span><div className="grow"/><button title="작업 진행률" onClick={()=>open('도안 정보')}>{t.percent}%</button></div>
+<div className="track"><div style={{width:t.percent+'%'}}/></div>
+<div className="touchInstruction"><button className="chip" title="현재 명령" onClick={()=>open('카운터')}>{s.abbr[cmd.k]||cmd.k}</button>
+<button className="desc" onClick={()=>open('단별 설명서')}>{r?group.label:'사슬뜨기'}<small>{r?(cmd.rep+1)+' / '+group.count+'회':'기초 '+t.f+'코'}</small></button>
+<div className="grow"/><button title="카운터 실행 취소" disabled={!H.back.length} onClick={()=>count('undo')}><Undo2/></button></div>
+<div className="touchKeys"><button title="이전 위치" onClick={()=>count('-one')}><ArrowLeft/></button>
+<button className="primary" onClick={()=>count('one')}>+1코</button><button className="outline" onClick={()=>count(r?'cell':'row')}>{r?'+1모눈':'기초 완료'}</button>
+{r>0&&<button className="outline" onClick={()=>count('repeat')}>+1반복</button>}</div>
+<div className="padDetail"><h2><BookOpen/>단별 설명서<button onClick={()=>open('단별 설명서')}><Expand/></button></h2>
+{Array.from({length:Math.min(5,h+1)},(_,j)=>line(Math.max(0,Math.min(h-4,r-1))+j,0))}
+<button className="outline full" onClick={()=>open('단별 메모')}><Bookmark/>단별 메모</button></div></div>
+const touchNav=<div className="touchNav">{[Home,Grid3X3,BookOpen,Play,Settings2].map((I,j)=><button key={j} className={j===1?'active':''} onClick={()=>[home,()=>open('도안 편집'),()=>open('단별 설명서'),()=>begin(true),()=>open('설정')][j]()}><I/>{['홈','도안','설명서','뜨개 작업','설정'][j]}</button>)}</div>
 const head=<header><button className="brand" onClick={home}><img src="/yarn.svg"/>Stitch Studio</button><i/><button title="프로젝트 열기" onClick={home}><FolderOpen/></button><button title="새 도안" onClick={()=>open('새 도안 만들기')}><Plus/></button><button className="name" onClick={()=>{let name=prompt('프로젝트 이름',a.name);if(name)patch({name})}}>{a.name}<PencilLine/></button><i/><button title="실행 취소" disabled={!H.past.length} onClick={()=>undo()}><Undo2/></button><button title="다시 실행" disabled={!H.future.length} onClick={()=>undo(true)}><Redo2/></button><button className="saved" title="저장" onClick={()=>persist(a)}><CloudCheck/>{saved}</button><div className="grow"/>{settings}<button className="outline" onClick={()=>begin(true)}><Play/>뜨개 작업</button><button className="primary" onClick={()=>open('내보내기')}><Download/>내보내기</button></header>
 return <div className={work&&dark?'app dark':'app'} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();files(e.dataTransfer.files)}}>
 {input}
@@ -136,14 +159,14 @@ return <div className={work&&dark?'app dark':'app'} onDragOver={e=>e.preventDefa
 {line(r,0)}<div className="big">{t.percent===100?'완성!':(s.abbr[cmd.k]||cmd.k)} <small>{dictionary[cmd.k]} {cmd.into&&'in '+cmd.into}</small></div>
 <div>{group.label}　{cmd.rep+1} / {group.count}회　·　다음 {cur.commands[i+1]?.k??(r<h?'ch':'끝')}</div>
 <div>{a.notes[r]}</div><details><summary>개별 명령과 완료 상태</summary>{line(r,1)}</details></div>{controls}</div>:<>
-{head}<main>{left&&leftPanel}<article>
+{head}{touchHead}<main>{left&&leftPanel}<article>{touchBar}
 <nav>{!left&&<button title="소스 열기" onClick={()=>L(true)}><PanelLeft/></button>}
 {['모눈 도안','편물','비교'].map((v,j)=>{let I=[Grid3X3,Eye,Columns2][j];return <button key={v} className={view===v?'selected':''} onClick={()=>see(v)}><I/>{['모눈 도안','완성 미리보기','원본 비교'][j]}</button>})}
 <div className="grow"/><button onClick={()=>open('보기 설정')}><SlidersHorizontal/>보기<ChevronDown/></button>{!right&&<button title="정보 열기" onClick={()=>R(true)}><PanelRight/></button>}</nav>
 <div className="workspace">{view==='비교'&&<div className="compare">{preview}</div>}{board}</div>
 {view==='편물'&&<div className="caption">실제 편물의 형태를 단순화한 시뮬레이션입니다. <button onClick={()=>open('보기 설정')}>색상 설정</button></div>}
-</article>{right&&rightPanel}</main>
-<footer><span><Scan/> X {coord[0]+1}　Y {h-coord[1]}</span><i/><span><Grid2X2/>{w} × {h}</span><span><em style={{background:a.color}}/>채움 {t.filled}</span><span><em/>비움 {t.open}</span><div className="grow"/>{zoom}%<i/><span><CloudCheck/>{saved}</span></footer>
+</article>{touchCounter}{right&&rightPanel}</main>
+{touchNav}<footer><span><Scan/> X {coord[0]+1}　Y {h-coord[1]}</span><i/><span><Grid2X2/>{w} × {h}</span><span><em style={{background:a.color}}/>채움 {t.filled}</span><span><em/>비움 {t.open}</span><div className="grow"/>{zoom}%<i/><span><CloudCheck/>{saved}</span></footer>
 <div className="mobile">{[Home,Grid3X3,BookOpen,Play,Settings2].map((I,j)=><button key={j} onClick={()=>[home,()=>{R(false);L(!left)},()=>open('단별 설명서'),()=>begin(true),()=>open('설정')][j]()}><I/>{['홈','도안','설명서','뜨개 작업','설정'][j]}</button>)}</div>
 </>}
 {modal&&<div className="shade" onMouseDown={e=>{if(e.target===e.currentTarget)open('')}}><div role="dialog"><h2>{modal}<button onClick={()=>open('')}><X/></button></h2>
@@ -156,6 +179,8 @@ const field=(name:string,node:React.ReactNode)=><label key={name} className="bet
 const opt=(v:string,arr:string[],fn:(s:string)=>void)=><select value={v} onChange={e=>fn(e.target.value)}>{arr.map(x=><option key={x}>{x}</option>)}</select>
 const actions=(names:string[],fn:(j:number)=>void)=><div className="actions">{names.map((n,j)=>btn(n,()=>fn(j)))}</div>
 switch(modal){
+case '도안 소스':return <div className="touchSource">{leftPanel}</div>
+case '프로젝트':return <>{field('이름',<input value={a.name} onChange={e=>patch({name:e.target.value})}/>)}<p>{saved} · {w} × {h} · {sizeOf(a)}</p>{actions(['새 도안 만들기','내 프로젝트','도안 정보','이전 버전','내보내기'],j=>j===1?home():open(['새 도안 만들기','','도안 정보','이전 버전','내보내기'][j]))}</>
 case '내 프로젝트':return <><div className="actions">{btn('새 도안 만들기',()=>open('새 도안 만들기'))}<label className="outline">JSON 복원<input hidden type="file" accept=".json" onChange={async e=>{try{const file=e.target.files?.[0];if(file)await load({...JSON.parse(await file.text()),id:crypto.randomUUID()})}catch{notify('JSON 파일을 확인하세요')}}}/></label></div>
 {opt(filter,['전체','즐겨찾기','작업 중','완료'],filterBy)}
 {list.map(v=>{const total=totals(v.g,v.b,v.p)
@@ -166,7 +191,7 @@ return <div className="item" key={v.id}><button onClick={()=>load(v)}><img src={
 <button title="이름 변경" onClick={()=>{const name=prompt('이름',v.name);if(name)changeItem({name})}}><PencilLine/></button>
 <button title="복제" onClick={()=>changeItem({id:crypto.randomUUID(),name:v.name+' 복사',created:Date.now()})}><Copy/></button>
 <button title="삭제" onClick={async()=>{if(confirm(v.name+' 프로젝트를 삭제할까요?')){await del(v.id);const next=list.filter(x=>x.id!==v.id);listing(next);if(a.id===v.id)load(next[0]||project('빈 도안'))}}}><Trash2/></button></div></div>})}</>
-case '새 도안 만들기':return <>{actions(['빈 도안','이미지로 시작','글자로 시작'],async j=>{const fresh=project('빈 도안');await load(fresh);if(j===1)upload.current?.click();if(j===2){tabTo(1);L(true)}})}<h3>샘플 도안</h3><div className="samples">{samples.map(n=><button key={n} onClick={()=>load(project(n))}><img src={thumb(render([sample(n)],48,48,options).g)}/>{n}</button>)}</div></>
+case '새 도안 만들기':return <>{actions(['빈 도안','이미지로 시작','글자로 시작'],async j=>{const fresh=project('빈 도안');await load(fresh);if(j===1)upload.current?.click();if(j===2){tabTo(1);L(true);if(matchMedia('(max-width:1240px), (pointer:coarse)').matches)open('도안 소스')}})}<h3>샘플 도안</h3><div className="samples">{samples.map(n=><button key={n} onClick={()=>load(project(n))}><img src={thumb(render([sample(n)],48,48,options).g)}/>{n}</button>)}</div></>
 case '원본 편집':return <><div className="original">{preview}<img src={thumb(g)}/></div><select value={idx} onChange={e=>{choose(+e.target.value);tabTo(+!!l[+e.target.value].text)}}>{l.map((z,j)=><option key={j} value={j}>{j+1} · {z.text||z.name}</option>)}</select>
 <div className="actions"><label className="outline">이미지 추가<input hidden type="file" multiple accept="image/*" onChange={e=>files(e.target.files,true)}/></label>
 {btn('문자 추가',()=>{choose(l.length);tabTo(1);change({l:[...l,{...layer,name:'문자',text:'가'}]},true)})}
@@ -265,3 +290,4 @@ case '내보내기':return <Export a={a} raw={raw} size={sizeOf(a)}/>
 }
 async function init(){let a=localStorage.last&&await get<Project>(localStorage.last);if(a)await Promise.all(a.l.map(prepare));createRoot(document.getElementById('root')!).render(<App initial={a||project()}/>)}
 init()
+if(import.meta.env.PROD && 'serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js')
