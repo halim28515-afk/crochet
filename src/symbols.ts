@@ -1,3 +1,4 @@
+import { stitchColors } from "./stitchColors.ts";
 import type { CrochetRule } from "./engine";
 
 // Each mesh owns its outgoing post. Only the starting mesh draws the leading boundary.
@@ -11,14 +12,13 @@ export function meshSymbol(
   y: number,
   w: number,
   h: number,
-  color: string,
 ) {
   const sign = reverse ? -1 : 1,
     begin = reverse ? x + w : x,
     span = w * sign;
-  ctx.strokeStyle = color;
+  ctx.strokeStyle = stitchColors.ch;
   ctx.lineWidth = Math.max(
-    0.5,
+    0.85,
     Math.min((w / (Math.max(b.solid, b.chains) + 1)) * 0.13, h * 0.055),
   );
   ctx.beginPath();
@@ -45,7 +45,6 @@ export function meshSymbol(
     }
   }
   if (first) {
-    if (!b.counts) post(begin);
     for (let j = 0; j < b.rise; j++)
       chain(
         begin + (b.counts ? 0 : -sign * w * 0.22),
@@ -54,9 +53,7 @@ export function meshSymbol(
         (h * 0.41) / b.rise,
       );
   }
-  if (filled) {
-    for (let j = 1; j <= b.solid; j++) post(begin + (span * j) / (b.solid + 1));
-  } else {
+  if (!filled) {
     for (let j = 0; j < b.chains; j++)
       chain(
         begin + (span * (j + 0.5)) / b.chains,
@@ -65,6 +62,12 @@ export function meshSymbol(
         h * 0.075,
       );
   }
+  if (first || !filled) ctx.stroke();
+  ctx.beginPath();
+  ctx.strokeStyle = stitchColors[b.post] ?? stitchColors.dc;
+  if (first && !b.counts) post(begin);
+  if (filled)
+    for (let j = 1; j <= b.solid; j++) post(begin + (span * j) / (b.solid + 1));
   post(begin + span);
   ctx.stroke();
 }

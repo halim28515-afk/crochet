@@ -107,7 +107,6 @@ function draw(a: Project, symbols: boolean, tile: Tile, page = 0, count = 1) {
           Y,
           step,
           step,
-          color,
         );
       else if (filled) {
         ctx.fillStyle = color;
@@ -119,8 +118,8 @@ function draw(a: Project, symbols: boolean, tile: Tile, page = 0, count = 1) {
     ctx.beginPath();
     ctx.strokeStyle = symbols
       ? major
-        ? "#c3c3c3"
-        : "#ededed"
+        ? "#93939366"
+        : "#bbbbbb44"
       : major
         ? "#888"
         : "#bbb";
@@ -195,14 +194,12 @@ export function Export({
           const image = await pdf.embedPng(await (await png(el)).arrayBuffer());
           const width = el.width * scale,
             height = el.height * scale;
-          pdf
-            .addPage(PageSizes.A4)
-            .drawImage(image, {
-              x: (pw - width) / 2,
-              y: ph - 35 - height,
-              width,
-              height,
-            });
+          pdf.addPage(PageSizes.A4).drawImage(image, {
+            x: (pw - width) / 2,
+            y: ph - 35 - height,
+            width,
+            height,
+          });
           await pdf.flush();
         }
         el.width = 0;

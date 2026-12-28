@@ -1,3 +1,5 @@
+import { stitchColors } from "./stitchColors";
+import { dictionary } from "./engine";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import {
   ArrowLeft,
@@ -127,6 +129,8 @@ export function PatternReader({
     [modal, dialog] = useState(""),
     [saved, status] = useState("저장 중"),
     [target, number] = useState("1"),
+    [ink, setInk] = useState(""),
+    [size, setSize] = useState(22),
     [trace, follow] = useState(false);
   const stack = useRef<Tracker[]>([]),
     scroll = useRef<HTMLDivElement>(null),
@@ -375,11 +379,47 @@ export function PatternReader({
             ref={surface}
             onClick={(e) => {
               if (rendered !== page) return;
+              if (ink && paper.current) {
+                const point = spot(e),
+                  { width, height } = paper.current.getBoundingClientRect();
+                const colors = (t.colors ?? []).filter(
+                  (c) =>
+                    c.page !== page ||
+                    Math.hypot(
+                      (point.x - c.x) * width,
+                      (point.y - c.y) * height,
+                    ) > Math.max(c.radius * width, 6),
+                );
+                if (ink !== "erase")
+                  colors.push({
+                    ...point,
+                    kind: ink,
+                    radius: size / 2 / width,
+                  });
+                record({ ...t, colors });
+                return;
+              }
               const next = mark(t, { pin: spot(e) });
               record(trace ? step(next, "one") : next);
             }}
           />
-          {pin && pin.page === page && (
+          <div className="chartInks" aria-hidden="true">
+            {t.colors?.map(
+              (c, i) =>
+                c.page === page && (
+                  <i
+                    key={i}
+                    style={{
+                      background: stitchColors[c.kind],
+                      left: c.x * 100 + "%",
+                      top: c.y * 100 + "%",
+                      width: c.radius * 200 + "%",
+                    }}
+                  />
+                ),
+            )}
+          </div>
+          {!ink && pin && pin.page === page && (
             <div
               className="readerPin"
               style={{ top: pin.y * 100 + "%", left: pin.x * 100 + "%" }}
@@ -421,17 +461,65 @@ export function PatternReader({
             <option>가로선</option>
             <option>세로선</option>
           </select>
-          <label className="check">
-            <input
-              type="checkbox"
-              checked={trace}
-              disabled={t.finished}
-              onChange={(e) => follow(e.target.checked)}
-            />
-            탭할 때 +1코
-          </label>
+          <select
+            aria-label="기호 색칠"
+            style={{ color: stitchColors[ink] }}
+            value={ink}
+            onChange={(e) => setInk(e.target.value)}
+          >
+            <option value="">기호 색칠</option>
+            <optgroup label="기호 색칠">
+              {Object.keys(stitchColors).map((k) => (
+                <option key={k} value={k} style={{ color: stitchColors[k] }}>
+                  ● {dictionary[k]}
+                </option>
+              ))}
+            </optgroup>
+            <option value="erase">색 지우기</option>
+          </select>
+          {ink ? (
+            <button className="outline" onClick={() => setInk("")}>
+              색칠 끝
+            </button>
+          ) : (
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={trace}
+                disabled={t.finished}
+                onChange={(e) => follow(e.target.checked)}
+              />
+              탭할 때 +1코
+            </label>
+          )}
         </div>
-        {!pin && (
+        {ink && (
+          <label className="inkSize">
+            {ink === "erase"
+              ? "지울 표시를 탭하세요"
+              : "색칠할 기호를 탭하세요"}
+            {ink !== "erase" && (
+              <>
+                <input
+                  aria-label="색칠 크기"
+                  type="range"
+                  min="8"
+                  max="60"
+                  value={size}
+                  onChange={(e) => setSize(+e.target.value)}
+                />
+                <i
+                  style={{
+                    background: stitchColors[ink],
+                    width: size,
+                    height: size,
+                  }}
+                />
+              </>
+            )}
+          </label>
+        )}
+        {!ink && !pin && (
           <p className="readerHint">
             작업할 기호를 탭해 현재 위치를 표시하세요.
           </p>

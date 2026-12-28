@@ -4,6 +4,7 @@ export type Tracker = {
   row: number;
   page: number;
   rounds: Record<number, Round>;
+  colors?: (Pin & { kind: string; radius: number })[];
   finished: boolean;
 };
 export type Pattern = {

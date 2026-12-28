@@ -1,3 +1,5 @@
+import { stitchColors } from "./stitchColors";
+import { dictionary } from "./engine";
 import { meshSymbol } from "./symbols";
 import { useLayoutEffect, useRef, useState } from "react";
 import {
@@ -187,7 +189,6 @@ export function Board({
             b,
             u,
             v,
-            p.color,
           );
         else if (g[y][x]) {
           c.fillStyle = p.color;
@@ -345,6 +346,15 @@ export function Board({
     setZoom(Math.max(15, Math.min(3000, Math.round(z))));
   return (
     <div className="board">
+      {view === "기호 도안" && (
+        <div className="symbolLegend">
+          {["ch", p.b.post].map((k) => (
+            <span key={k} style={{ color: stitchColors[k] }}>
+              ● {dictionary[k]} ({k})
+            </span>
+          ))}
+        </div>
+      )}
       {!focus && view === "모눈 도안" && (
         <div className="toolbar">
           {tools.slice(0, 9).map((name, i) => {

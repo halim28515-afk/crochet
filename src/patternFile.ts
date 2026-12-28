@@ -1,3 +1,4 @@
+import { stitchColors } from "./stitchColors";
 import {
   getDocument,
   GlobalWorkerOptions,
@@ -135,6 +136,21 @@ export async function restorePattern(value: Pattern) {
   const source = await decodeSheets(file);
   try {
     const t = value.progress;
+    if (
+      t.colors &&
+      (!Array.isArray(t.colors) ||
+        t.colors.some(
+          (c) =>
+            !Object.hasOwn(stitchColors, c.kind) ||
+            !Number.isInteger(c.page) ||
+            c.page < 1 ||
+            c.page > source.pages ||
+            ![c.x, c.y, c.radius].every(
+              (n) => Number.isFinite(n) && n >= 0 && n <= 1,
+            ),
+        ))
+    )
+      throw Error();
     if (
       !Number.isInteger(t.page) ||
       t.page < 1 ||

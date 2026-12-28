@@ -75,6 +75,20 @@ try {
   await p.locator("textarea").fill("코너에서 실 교체");
   await tap("확인");
   await p.screenshot({ path: "artifacts/pattern-reader.png" });
+  const ink = p.locator('select[aria-label="기호 색칠"]');
+  const dots = p.locator(".chartInks i");
+  for (const [i, k] of ["ch", "sc", "dc"].entries()) {
+    await ink.selectOption(k);
+    await canvas.tap({ position: { x: 195 + (i + 1) * 28.6, y: 234 } });
+  }
+  assert.equal(await dots.count(), 3);
+  await p.screenshot({ path: "artifacts/color-reader.png" });
+  await ink.selectOption("erase");
+  await canvas.tap({ position: { x: 224, y: 234 } });
+  assert.equal(await dots.count(), 2);
+  await tap("실행 취소");
+  await tap("색칠 끝");
+  await check("1코");
   await tap("단 완료");
   await check("2단");
   await check("0코");
@@ -89,6 +103,7 @@ try {
   await check("코너에서 실 교체");
   await check("1코");
   await btn("작업 위치 표시").waitFor();
+  assert.equal(await dots.count(), 3);
   await p.getByLabel("탭할 때 +1코").check();
   await canvas.tap({ position: { x: 75, y: 80 } });
   await check("2코");
@@ -110,15 +125,13 @@ try {
     const downloading = p.waitForEvent("download");
     await p.getByTitle("JSON 백업").nth(1).tap();
     const file = await downloading;
-    await p
-      .locator('input[accept=".json"]')
-      .setInputFiles({
-        name: "backup.json",
-        mimeType: "application/json",
-        buffer: await (
-          await import("node:fs/promises")
-        ).readFile(await file.path()),
-      });
+    await p.locator('input[accept=".json"]').setInputFiles({
+      name: "backup.json",
+      mimeType: "application/json",
+      buffer: await (
+        await import("node:fs/promises")
+      ).readFile(await file.path()),
+    });
     await canvas.waitFor();
     await check("코너에서 실 교체");
     await check("2코");
