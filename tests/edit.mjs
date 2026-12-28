@@ -22,15 +22,15 @@ try {
   const tap = (name) => btn(name).tap();
   const close = () => page.keyboard.press("Escape");
   const read = async () => {
-    await tap("내보내기");
+    await page.locator(".projectTitle").tap();
     const promise = page.waitForEvent("download");
-    await tap("JSON");
+    await tap("JSON 백업");
     const item = JSON.parse(fs.readFileSync(await (await promise).path()));
     await close();
     return item;
   };
   await page.goto("http://localhost:3000");
-  await tap("홈");
+
   await tap("새 도안 만들기");
   await tap("빈 도안");
   const { x, y, width, height } = await page.locator("canvas").boundingBox(),

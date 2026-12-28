@@ -17,6 +17,7 @@ for (let [width, height, name] of [
   });
   page.on("pageerror", (e) => console.log(e));
   await page.goto("http://localhost:3000/", { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "장미", exact: true }).tap();
   await page
     .getByText("기초 완료", { exact: true })
     .filter({ visible: true })

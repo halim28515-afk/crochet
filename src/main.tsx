@@ -3,7 +3,7 @@ import { RevisionDialog } from "./RevisionDialog";
 import { correctedRows } from "./revision";
 import React, { useState as state, useEffect, useMemo, useRef } from "react";
 import { createRoot } from "react-dom/client";
-import { get, set, del, values } from "idb-keyval";
+import { set } from "idb-keyval";
 import {
   FolderOpen,
   Plus,
@@ -33,9 +33,6 @@ import {
   Bookmark,
   Pause,
   ArrowLeft,
-  Star,
-  Trash2,
-  Copy,
   Home,
   Maximize,
   Link2,
@@ -74,6 +71,7 @@ import {
   loadFont,
   type Source,
 } from "./source";
+import { Projects, backup } from "./Projects";
 import { Export } from "./export";
 import "@fontsource-variable/noto-sans-kr";
 import "./style.css";
@@ -197,9 +195,7 @@ function App({ initial }: { initial: Project }) {
     [layerId, choose] = state(0),
     [message, msg] = state(""),
     [saved, save] = state(""),
-    [list, listing] = state<Project[]>([]),
-    [filter, filterBy] = state("전체"),
-    [mode, format] = state(0),
+    [library, showLibrary] = state(true),
     [actual, ratioView] = state(false),
     [span, interval] = state(5),
     [work, focus] = state(false),
@@ -257,8 +253,8 @@ function App({ initial }: { initial: Project }) {
       .catch(() => save("저장 실패 · JSON 백업 필요"));
   }
   useEffect(() => {
-    persist(a);
-  }, [a]);
+    if (!library) persist(a);
+  }, [a, library]);
   useEffect(() => {
     if (running) {
       const id = setInterval(
@@ -365,6 +361,16 @@ function App({ initial }: { initial: Project }) {
           return v;
         }),
       );
+      if (library) {
+        const fresh = project("빈 도안");
+        await load({
+          ...fresh,
+          name: layers[0].name,
+          l: layers,
+          g: render(layers, 48, 48, options).g,
+        });
+        return;
+      }
       change({ l: add ? [...l, ...layers] : layers, o: { ...options } }, true);
       choose(add ? l.length : 0);
       tabTo(0);
@@ -484,7 +490,11 @@ function App({ initial }: { initial: Project }) {
         return;
       }
       if (e.key === "Escape") return open("");
-      if ((e.target as HTMLElement).matches("input,textarea,select") || modal)
+      if (
+        (e.target as HTMLElement).matches("input,textarea,select") ||
+        modal ||
+        library
+      )
         return;
       if (work && e.key === key) {
         e.preventDefault();
@@ -518,6 +528,7 @@ function App({ initial }: { initial: Project }) {
     try {
       validate(item);
       await Promise.all(item.l.map(prepare));
+      showLibrary(false);
       update(snapshot(item));
       choose(0);
       tabTo(+!!item.l[0].text);
@@ -553,8 +564,8 @@ function App({ initial }: { initial: Project }) {
   }
   async function home() {
     await persist(a);
-    listing((await values<Project>()).sort((x, y) => y.updated - x.updated));
-    open("내 프로젝트");
+    showLibrary(true);
+    open("");
   }
   function resize(x: number, y: number) {
     const scale = confirm(
@@ -580,27 +591,9 @@ function App({ initial }: { initial: Project }) {
       awake(false);
     }
   }
-  function line(n: number, display = mode) {
+  function line(n: number, individualCommands = false) {
     const z = row(g, b, n, s, p.done[n]),
       active = n === r;
-    let groups = z.groups;
-    if (display === 2 && n) {
-      let a = g[h - n].slice();
-      if (z.arrow === "←") a.reverse();
-      groups = [];
-      for (let j = 0; j < a.length;) {
-        let m = j + 1;
-        while (a[m] === a[j]) m++;
-        let x = z.arrow === "←" ? w - 1 - j : j,
-          first = z.commands.findIndex((c) => c.x === x);
-        groups.push({
-          ...z.groups[0],
-          first,
-          label: (a[j] ? "채움 " : "빈칸 ") + (m - j),
-        });
-        j = m;
-      }
-    }
     return (
       <div className={"line " + (active ? "current" : "")} key={n}>
         <button onClick={() => go(n)}>
@@ -608,7 +601,7 @@ function App({ initial }: { initial: Project }) {
           {p.done[n] && !p.done[n].includes("0") ? " ✓" : ""}
         </button>
         <div>
-          {display === 1 || display === 3
+          {individualCommands
             ? z.commands.map((c) => (
                 <button
                   key={c.i}
@@ -619,23 +612,10 @@ function App({ initial }: { initial: Project }) {
                     notify(dictionary[c.k]);
                   }}
                 >
-                  {display === 3
-                    ? (
-                        {
-                          ch: "○",
-                          sc: "×",
-                          hdc: "⊤",
-                          dc: "Ŧ",
-                          tr: "Ŧ̸",
-                          sk: "⌒",
-                          turn: "↶",
-                          "sl st": "●",
-                        } as Record<string, string>
-                      )[c.k] || c.k
-                    : (s.abbr[c.k] || c.k) + (c.into ? " in " + c.into : "")}
+                  {(s.abbr[c.k] || c.k) + (c.into ? " in " + c.into : "")}
                 </button>
               ))
-            : groups.map((q, j) => (
+            : z.groups.map((q, j) => (
                 <React.Fragment key={j}>
                   {j > 0 ? " - " : ""}
                   <button
@@ -647,12 +627,7 @@ function App({ initial }: { initial: Project }) {
                       ),
                     ].join(" · ")}
                     className={
-                      active &&
-                      i >= q.first &&
-                      i <
-                        (display === 2
-                          ? (groups[j + 1]?.first ?? Infinity)
-                          : q.end)
+                      active && i >= q.first && i < q.end
                         ? "hot"
                         : z.commands.slice(q.first, q.end).every((c) => c.done)
                           ? "done"
@@ -965,15 +940,6 @@ function App({ initial }: { initial: Project }) {
             <Expand />
           </button>
         </h2>
-        <div className="between">
-          <select value={mode} onChange={(e) => format(+e.target.value)}>
-            {["약어 축약", "상세 약어", "모눈", "기호 도안"].map((v, j) => (
-              <option key={v} value={j}>
-                {v}
-              </option>
-            ))}
-          </select>
-        </div>
         {Array.from({ length: Math.min(10, h + 1) }, (_, j) =>
           line(Math.max(0, Math.min(h - 9, r - 1)) + j),
         )}
@@ -1064,7 +1030,7 @@ function App({ initial }: { initial: Project }) {
           </button>
         </h2>
         {Array.from({ length: Math.min(5, h + 1) }, (_, j) =>
-          line(Math.max(0, Math.min(h - 4, r - 1)) + j, 0),
+          line(Math.max(0, Math.min(h - 4, r - 1)) + j),
         )}
         <button className="outline full" onClick={() => open("단별 메모")}>
           <Bookmark />
@@ -1153,7 +1119,14 @@ function App({ initial }: { initial: Project }) {
       }}
     >
       {input}
-      {work ? (
+      {library ? (
+        <Projects
+          load={load}
+          create={() => open("새 도안 만들기")}
+          notify={notify}
+          sizeOf={sizeOf}
+        />
+      ) : work ? (
         <div
           className="work"
           style={{ fontSize: font, filter: "brightness(" + bright + "%)" }}
@@ -1203,7 +1176,7 @@ function App({ initial }: { initial: Project }) {
               </button>
             </div>
             {board}
-            {line(r, 0)}
+            {line(r)}
             <div className="big">
               {t.percent === 100
                 ? "완성!"
@@ -1219,7 +1192,7 @@ function App({ initial }: { initial: Project }) {
             <div>{a.notes[r]}</div>
             <details>
               <summary>개별 명령과 완료 상태</summary>
-              {line(r, 1)}
+              {line(r, true)}
             </details>
           </div>
           {controls}
@@ -1371,122 +1344,10 @@ function App({ initial }: { initial: Project }) {
             )}
             <p>{saved}</p>
             {btn("다른 이름으로 저장", saveAs)}
+            {btn("JSON 백업", () => backup(a))}
             {actions(["새 도안 만들기", "내 프로젝트", "내보내기"], (j) =>
               j === 1 ? home() : open(["새 도안 만들기", "", "내보내기"][j]),
             )}
-          </>
-        );
-      case "내 프로젝트":
-        return (
-          <>
-            <div className="actions">
-              {btn("새 도안 만들기", () => open("새 도안 만들기"))}
-              <label className="outline">
-                JSON 복원
-                <input
-                  hidden
-                  type="file"
-                  accept=".json"
-                  onChange={async (e) => {
-                    try {
-                      const file = e.target.files?.[0];
-                      if (file)
-                        await load({
-                          ...JSON.parse(await file.text()),
-                          id:
-                            crypto.randomUUID?.() ||
-                            Date.now() + "-" + Math.random(),
-                        });
-                    } catch {
-                      notify("JSON 파일을 확인하세요");
-                    }
-                  }}
-                />
-              </label>
-            </div>
-            {opt(filter, ["전체", "즐겨찾기", "작업 중", "완료"], filterBy)}
-            {list.map((v) => {
-              const total = totals(v.g, v.b, v.p);
-              if (
-                (filter === "즐겨찾기" && !v.fav) ||
-                (filter === "작업 중" &&
-                  (!total.done || total.percent === 100)) ||
-                (filter === "완료" && total.percent !== 100)
-              )
-                return null;
-              async function changeItem(q: Partial<Project>) {
-                let n = { ...v, ...q, updated: Date.now() };
-                await set(n.id, snapshot(n));
-                if (a.id === n.id) update(n);
-                listing(
-                  (await values<Project>()).sort(
-                    (a, b) => b.updated - a.updated,
-                  ),
-                );
-              }
-              return (
-                <div className="item" key={v.id}>
-                  <button onClick={() => load(v)}>
-                    <img src={thumb(v.g)} />
-                    <div>
-                      <b>{v.name}</b>
-                      <p>
-                        {v.g[0].length} × {v.g.length} · {sizeOf(v)}
-                      </p>
-                      <p>
-                        {v.p.r}단 · {total.percent}%
-                      </p>
-                      <small>{new Date(v.updated).toLocaleString()}</small>
-                    </div>
-                  </button>
-                  <div className="actions">
-                    <button
-                      title="즐겨찾기"
-                      onClick={() => changeItem({ fav: !v.fav })}
-                    >
-                      <Star fill={v.fav ? "#e4b560" : "none"} />
-                    </button>
-                    <button
-                      title="이름 변경"
-                      onClick={() => {
-                        const name = prompt("이름", v.name);
-                        if (name) changeItem({ name });
-                      }}
-                    >
-                      <PencilLine />
-                    </button>
-                    <button
-                      title="복제"
-                      onClick={() =>
-                        changeItem({
-                          id:
-                            crypto.randomUUID?.() ||
-                            Date.now() + "-" + Math.random(),
-                          name: v.name + " 복사",
-                          created: Date.now(),
-                        })
-                      }
-                    >
-                      <Copy />
-                    </button>
-                    <button
-                      title="삭제"
-                      onClick={async () => {
-                        if (confirm(v.name + " 프로젝트를 삭제할까요?")) {
-                          await del(v.id);
-                          const next = list.filter((x) => x.id !== v.id);
-                          listing(next);
-                          if (a.id === v.id)
-                            load(next[0] || project("빈 도안"));
-                        }
-                      }}
-                    >
-                      <Trash2 />
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
           </>
         );
       case "새 도안 만들기":
@@ -2077,14 +1938,6 @@ function App({ initial }: { initial: Project }) {
       case "단별 설명서":
         return (
           <>
-            {opt(
-              ["약어 축약", "상세 약어", "모눈", "기호 도안"][mode],
-              ["약어 축약", "상세 약어", "모눈", "기호 도안"],
-              (v) =>
-                format(
-                  ["약어 축약", "상세 약어", "모눈", "기호 도안"].indexOf(v),
-                ),
-            )}
             <div className="between">
               {btn("이전", () => browse(Math.max(0, page - 10)), !page)}
               <Num v={page} min={0} max={h} change={browse} />
@@ -2164,26 +2017,13 @@ function App({ initial }: { initial: Project }) {
           </>
         );
       case "내보내기":
-        return <Export a={a} raw={raw} size={sizeOf(a)} />;
+        return <Export a={a} initialSymbols={view === "기호 도안"} />;
     }
   }
 }
-async function init() {
-  let a: Project | undefined;
-  try {
-    if (prefsStorage.last) a = await get<Project>(prefsStorage.last);
-    if (a) {
-      validate(a);
-      await Promise.all(a.l.map(prepare));
-    }
-  } catch {
-    a = undefined;
-  }
-  createRoot(document.getElementById("root")!).render(
-    <App initial={a ? snapshot(a) : project()} />,
-  );
-}
-init();
+createRoot(document.getElementById("root")!).render(
+  <App initial={project("빈 도안")} />,
+);
 if (
   import.meta.env.PROD &&
   location.protocol !== "file:" &&

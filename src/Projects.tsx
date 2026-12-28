@@ -1,0 +1,235 @@
+import { useEffect, useMemo, useState } from "react";
+import {
+  Plus,
+  FolderOpen,
+  Star,
+  Trash2,
+  Copy,
+  PencilLine,
+  Download,
+  ChevronRight,
+} from "lucide-react";
+import { values, set, del } from "idb-keyval";
+import { project, snapshot, type Project } from "./model";
+import { totals } from "./engine";
+import { thumb } from "./source";
+import { saveFile } from "./export";
+import "./projects.css";
+
+export function backup(v: Project) {
+  saveFile(
+    v.name + ".json",
+    new Blob([JSON.stringify(snapshot(v))], { type: "application/json" }),
+  );
+}
+export function Projects({
+  load,
+  create,
+  notify,
+  sizeOf,
+}: {
+  load: (v: Project) => Promise<void>;
+  create: () => void;
+  notify: (msg: string) => void;
+  sizeOf: (v: Project) => string;
+}) {
+  const [items, list] = useState<Project[] | null>(null);
+  const [filter, choose] = useState("전체");
+  const samples = useMemo(
+    () =>
+      ["장미", "나비", "하트", "꽃", "고양이", "별"].map((name) => ({
+        name,
+        url: thumb(project(name).g),
+      })),
+    [],
+  );
+  async function refresh() {
+    try {
+      list((await values<Project>()).sort((a, b) => b.updated - a.updated));
+    } catch {
+      list([]);
+      notify("브라우저 저장 공간에 접근할 수 없습니다.");
+    }
+  }
+  useEffect(() => {
+    void refresh();
+  }, []);
+  async function store(v: Project) {
+    try {
+      await set(v.id, snapshot({ ...v, updated: Date.now() }));
+      await refresh();
+    } catch {
+      notify("프로젝트를 저장하지 못했습니다.");
+    }
+  }
+  const shown = items
+    ?.map((v) => ({ v, t: totals(v.g, v.b, v.p) }))
+    .filter(
+      ({ v, t }) =>
+        filter === "전체" ||
+        (filter === "즐겨찾기"
+          ? v.fav
+          : filter === "완료"
+            ? t.percent === 100
+            : t.done > 0 && t.percent < 100),
+    );
+  return (
+    <div className="library">
+      <div className="libHead">
+        <div>
+          <div className="brand">
+            <img src="/yarn.svg" />
+            Stitch Studio
+          </div>
+          <label className="restore">
+            <FolderOpen /> JSON 복원
+            <input
+              hidden
+              type="file"
+              accept=".json"
+              onChange={async (e) => {
+                const f = e.target.files?.[0];
+                e.target.value = "";
+                if (!f) return;
+                try {
+                  await load({
+                    ...JSON.parse(await f.text()),
+                    id:
+                      crypto.randomUUID?.() || Date.now() + "-" + Math.random(),
+                  });
+                } catch {
+                  notify("JSON 파일을 확인하세요");
+                }
+              }}
+            />
+          </label>
+        </div>
+      </div>
+      <div className="libBody">
+        <div className="between">
+          <h1>내 프로젝트</h1>
+          <button className="primary" onClick={create}>
+            <Plus />새 도안 만들기
+          </button>
+        </div>
+        {items === null ? (
+          <p>불러오는 중…</p>
+        ) : items.length === 0 ? (
+          <div className="emptyProjects">
+            <GridStart create={create} />
+          </div>
+        ) : (
+          <>
+            <div className="libFilters">
+              {["전체", "작업 중", "완료", "즐겨찾기"].map((k) => (
+                <button
+                  key={k}
+                  className={k === filter ? "active" : ""}
+                  onClick={() => choose(k)}
+                >
+                  {k}
+                </button>
+              ))}
+            </div>
+            <div className="libGrid">
+              {shown?.map(({ v, t }) => (
+                <div className="libItem" key={v.id}>
+                  <button className="openProject" onClick={() => load(v)}>
+                    <div className="chartThumb">
+                      <img src={thumb(v.g)} />
+                    </div>
+                    <b>{v.name}</b>
+                    <small>
+                      {v.g[0].length} × {v.g.length} · {sizeOf(v)}
+                    </small>
+                    <div className="between">
+                      <span>{v.p.r ? v.p.r + "단" : "기초 사슬"}</span>
+                      <strong>{t.percent}%</strong>
+                    </div>
+                    <div className="track">
+                      <div style={{ width: t.percent + "%" }} />
+                    </div>
+                    <small>{new Date(v.updated).toLocaleString("ko-KR")}</small>
+                  </button>
+                  <div className="libActions">
+                    <button
+                      title="즐겨찾기"
+                      onClick={() => store({ ...v, fav: !v.fav })}
+                    >
+                      <Star fill={v.fav ? "#e4b560" : "none"} />
+                    </button>
+                    <button
+                      title="이름 변경"
+                      onClick={() => {
+                        const name = prompt("이름", v.name)?.trim();
+                        if (name) store({ ...v, name });
+                      }}
+                    >
+                      <PencilLine />
+                    </button>
+                    <button
+                      title="복제"
+                      onClick={() =>
+                        store({
+                          ...v,
+                          id: project("빈 도안").id,
+                          created: Date.now(),
+                          name: v.name + " 복사",
+                        })
+                      }
+                    >
+                      <Copy />
+                    </button>
+                    <button title="JSON 백업" onClick={() => backup(v)}>
+                      <Download />
+                    </button>
+                    <button
+                      title="삭제"
+                      onClick={async () => {
+                        if (confirm(v.name + " 프로젝트를 삭제할까요?")) {
+                          await del(v.id);
+                          await refresh();
+                        }
+                      }}
+                    >
+                      <Trash2 />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+            {shown?.length === 0 && <p>이 조건에 맞는 프로젝트가 없습니다.</p>}
+          </>
+        )}
+        <div className="between sampleHead">
+          <h2>샘플로 시작하기</h2>
+          <button onClick={create}>
+            전체 보기
+            <ChevronRight />
+          </button>
+        </div>
+        <div className="libGrid templates">
+          {samples.map(({ name, url }) => (
+            <button key={name} onClick={() => load(project(name))}>
+              <div className="chartThumb">
+                <img src={url} />
+              </div>
+              {name}
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+function GridStart({ create }: { create: () => void }) {
+  return (
+    <button onClick={create}>
+      <div>
+        <Plus />
+      </div>
+      <b>첫 도안을 만들어 보세요</b>
+      <small>이미지나 글자를 불러오거나 빈 도안으로 시작할 수 있어요.</small>
+    </button>
+  );
+}

@@ -1471,3 +1471,25 @@ article {
     height: 46px;
   }
 }
+.exportPanel .tabs button,
+.exportPanel > .outline {
+  min-height: 46px;
+}
+.exportFiles {
+  display: flex;
+  gap: 12px;
+  margin: 18px 0 10px;
+}
+.exportFiles button {
+  flex: 1;
+  height: 52px;
+}
+.exportPanel p {
+  text-align: center;
+  margin-top: 12px;
+}
+@media print {
+  .sheet:last-child {
+    break-after: auto;
+  }
+}

@@ -44,7 +44,7 @@ export type Source = typeof layer;
 export const sample = (name: string) => ({
   ...layer,
   name,
-  text: name === "한글" ? "한글" : name.length === 1 ? name : "",
+  text: name === "한글" ? "한글" : /^[A-Z0-9]$/.test(name) ? name : "",
 });
 export const options = {
   mode: 0,

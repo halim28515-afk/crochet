@@ -1,0 +1,249 @@
+.library {
+  flex: 1;
+  overflow: auto;
+  background: var(--cream);
+  padding-bottom: calc(42px + env(safe-area-inset-bottom));
+}
+.libHead {
+  background: #fff;
+  border-bottom: 1px solid var(--border);
+}
+.libHead > div,
+.libBody {
+  width: min(1080px, 91%);
+  margin: auto;
+}
+.libHead > div,
+.restore,
+.libActions,
+.libFilters,
+.libHead .brand {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.libHead > div {
+  height: 72px;
+}
+.libHead .brand {
+  font: 600 25px Georgia;
+  gap: 8px;
+}
+.libHead .brand img {
+  width: 42px;
+}
+.restore {
+  font-size: 14px;
+  color: var(--sage);
+  gap: 7px;
+  cursor: pointer;
+  min-height: 44px;
+}
+.libBody {
+  padding-top: 38px;
+}
+.libBody h1 {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -1px;
+}
+.libBody .primary {
+  height: 44px;
+}
+.libFilters {
+  justify-content: start;
+  margin: 22px 0;
+  gap: 5px;
+}
+.libFilters button {
+  padding: 4px 16px;
+  min-height: 39px;
+  border-radius: 20px;
+}
+.libFilters .active {
+  background: #e1e9db;
+  color: #476043;
+}
+.libGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(265px, 100%), 1fr));
+  gap: 20px;
+}
+.libItem,
+.templates button {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.openProject {
+  flex-direction: column;
+  align-items: stretch;
+  text-align: left;
+  width: 100%;
+  padding: 14px;
+  gap: 8px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.openProject b {
+  font-size: 17px;
+  margin-top: 6px;
+}
+.openProject small,
+.emptyProjects small {
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 400;
+}
+.openProject .between {
+  font-size: 13px;
+  color: var(--sage);
+}
+.libActions {
+  border-top: 1px solid var(--border);
+  padding: 2px 8px;
+  color: #687563;
+}
+.libActions button {
+  min-height: 42px;
+  flex: 1;
+}
+.libActions button:last-child {
+  color: #a87777;
+}
+.chartThumb {
+  height: 170px;
+  width: 100%;
+  background: #edf1e8;
+  display: grid;
+  place-items: center;
+  border-radius: 7px;
+}
+.chartThumb img {
+  height: 140px;
+  width: 90%;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+.emptyProjects button {
+  width: 100%;
+  margin-top: 24px;
+  background: #f0f2eb;
+  border: 1px dashed #b2bea9;
+  min-height: 188px;
+  border-radius: 12px;
+  flex-direction: column;
+  white-space: normal;
+  padding: 16px;
+}
+.emptyProjects b {
+  color: #465b41;
+  font-size: 17px;
+}
+.emptyProjects button > div {
+  background: white;
+  border-radius: 50%;
+  padding: 12px;
+  color: var(--sage);
+  margin-bottom: 4px;
+}
+.emptyProjects svg {
+  height: 24px;
+  width: 24px;
+}
+.sampleHead {
+  margin: 36px 0 14px;
+}
+.sampleHead h2 {
+  font-size: 20px;
+  margin: 0;
+}
+.sampleHead button {
+  color: var(--sage);
+}
+.templates {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 14px;
+}
+.templates button {
+  padding: 8px 8px 12px;
+  flex-direction: column;
+  gap: 10px;
+}
+.templates button:hover,
+.libItem:hover {
+  border-color: #97aa90;
+}
+.templates .chartThumb {
+  height: auto;
+  aspect-ratio: 1;
+}
+.templates img {
+  height: auto;
+  width: 76%;
+}
+.templates button:nth-child(2n) .chartThumb {
+  background: #f4e7e5;
+}
+.templates button:nth-child(3n) .chartThumb {
+  background: #f3ecda;
+}
+.templates button:nth-child(4) .chartThumb {
+  background: #e6edef;
+}
+@media (max-width: 900px) {
+  .templates {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  .libHead > div {
+    height: 60px;
+  }
+  .libHead .brand {
+    font-size: 20px;
+    gap: 5px;
+  }
+  .libHead .brand img {
+    width: 34px;
+  }
+  .libBody {
+    padding-top: 25px;
+  }
+  .libBody h1 {
+    font-size: 23px;
+  }
+  .libBody .primary {
+    font-size: 13px;
+    padding: 0 11px;
+  }
+  .libFilters button {
+    padding: 4px 12px;
+    font-size: 13px;
+  }
+  .libFilters {
+    margin: 14px 0;
+  }
+  .templates {
+    gap: 8px;
+  }
+  .sampleHead {
+    margin: 22px 0 8px;
+  }
+  .sampleHead h2 {
+    font-size: 17px;
+  }
+  .sampleHead button,
+  .restore {
+    font-size: 13px;
+  }
+  .emptyProjects small {
+    max-width: 225px;
+    line-height: 1.65;
+  }
+  .templates button {
+    padding: 5px 5px 9px;
+    font-size: 13px;
+  }
+}

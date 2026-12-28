@@ -18,6 +18,7 @@ try {
       .filter({ visible: true })
       .first();
   const tap = (name) => button(name).tap();
+  await tap("장미");
   await tap("기초 완료");
   assert.deepEqual(
     await p.locator(".touchCounter .countBar button").allInnerTexts(),

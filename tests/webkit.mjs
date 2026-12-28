@@ -17,6 +17,7 @@ try {
         .filter({ visible: true })
         .first()
         .tap();
+    await tap("장미");
     await tap("기초 완료");
     await tap("+1칸");
     await tap("뜨개 작업");
@@ -28,6 +29,7 @@ try {
     });
     await tap("편집");
     await p.reload();
+    await p.locator(".openProject").first().tap();
     await p.getByText("8 / 147코", { exact: true }).first().waitFor();
     const box = await p.locator("canvas").boundingBox();
     assert.ok(box.width > 300 && box.height > 200);
