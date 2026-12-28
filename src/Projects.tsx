@@ -1,3 +1,7 @@
+import { PatternReader, ImportPattern } from "./PatternReader";
+import { isPattern, type Pattern, round } from "./pattern";
+import { restorePattern } from "./patternFile";
+type Entry = Project | Pattern;
 import { useEffect, useMemo, useState } from "react";
 import {
   Plus,
@@ -16,10 +20,12 @@ import { thumb } from "./source";
 import { saveFile } from "./export";
 import "./projects.css";
 
-export function backup(v: Project) {
+export async function backup(v: Entry) {
   saveFile(
     v.name + ".json",
-    new Blob([JSON.stringify(snapshot(v))], { type: "application/json" }),
+    new Blob([JSON.stringify(isPattern(v) ? v : snapshot(v))], {
+      type: "application/json",
+    }),
   );
 }
 export function Projects({
@@ -33,7 +39,21 @@ export function Projects({
   notify: (msg: string) => void;
   sizeOf: (v: Project) => string;
 }) {
-  const [items, list] = useState<Project[] | null>(null);
+  const [items, list] = useState<Entry[] | null>(null);
+  const [reader, read] = useState<Pattern | null>(null),
+    [importing, showImport] = useState(false);
+  useEffect(() => {
+    function close(e: KeyboardEvent) {
+      if (e.key === "Escape") showImport(false);
+    }
+    if (importing) window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [importing]);
+  function openPattern(v: Pattern) {
+    showImport(false);
+    read(v);
+  }
+
   const [filter, choose] = useState("전체");
   const samples = useMemo(
     () =>
@@ -45,7 +65,7 @@ export function Projects({
   );
   async function refresh() {
     try {
-      list((await values<Project>()).sort((a, b) => b.updated - a.updated));
+      list((await values<Entry>()).sort((a, b) => b.updated - a.updated));
     } catch {
       list([]);
       notify("브라우저 저장 공간에 접근할 수 없습니다.");
@@ -54,16 +74,27 @@ export function Projects({
   useEffect(() => {
     void refresh();
   }, []);
-  async function store(v: Project) {
+  async function store(v: Entry) {
     try {
-      await set(v.id, snapshot({ ...v, updated: Date.now() }));
+      await set(v.id, {
+        ...(isPattern(v) ? v : snapshot(v)),
+        updated: Date.now(),
+      });
       await refresh();
     } catch {
       notify("프로젝트를 저장하지 못했습니다.");
     }
   }
   const shown = items
-    ?.map((v) => ({ v, t: totals(v.g, v.b, v.p) }))
+    ?.map((v) => ({
+      v,
+      t: isPattern(v)
+        ? {
+            done: Object.keys(v.progress.rounds).length,
+            percent: v.progress.finished ? 100 : 0,
+          }
+        : totals(v.g, v.b, v.p),
+    }))
     .filter(
       ({ v, t }) =>
         filter === "전체" ||
@@ -73,8 +104,22 @@ export function Projects({
             ? t.percent === 100
             : t.done > 0 && t.percent < 100),
     );
+  if (reader)
+    return (
+      <PatternReader
+        initial={reader}
+        home={async () => {
+          await refresh();
+          read(null);
+          choose("전체");
+        }}
+      />
+    );
   return (
     <div className="library">
+      {importing && (
+        <ImportPattern open={openPattern} close={() => showImport(false)} />
+      )}
       <div className="libHead">
         <div>
           <div className="brand">
@@ -92,11 +137,14 @@ export function Projects({
                 e.target.value = "";
                 if (!f) return;
                 try {
-                  await load({
+                  const restored = {
                     ...JSON.parse(await f.text()),
                     id:
                       crypto.randomUUID?.() || Date.now() + "-" + Math.random(),
-                  });
+                  };
+                  if (isPattern(restored))
+                    openPattern(await restorePattern(restored));
+                  else await load(restored);
                 } catch {
                   notify("JSON 파일을 확인하세요");
                 }
@@ -108,9 +156,15 @@ export function Projects({
       <div className="libBody">
         <div className="between">
           <h1>내 프로젝트</h1>
-          <button className="primary" onClick={create}>
-            <Plus />새 도안 만들기
-          </button>
+          <div className="libStart">
+            <button className="primary" onClick={create}>
+              <Plus />새 도안 만들기
+            </button>
+            <button className="outline" onClick={() => showImport(true)}>
+              <FolderOpen />
+              기존 도안 불러오기
+            </button>
+          </div>
         </div>
         {items === null ? (
           <p>불러오는 중…</p>
@@ -134,21 +188,47 @@ export function Projects({
             <div className="libGrid">
               {shown?.map(({ v, t }) => (
                 <div className="libItem" key={v.id}>
-                  <button className="openProject" onClick={() => load(v)}>
+                  <button
+                    className="openProject"
+                    onClick={() => (isPattern(v) ? openPattern(v) : load(v))}
+                  >
                     <div className="chartThumb">
-                      <img src={thumb(v.g)} />
+                      <img src={isPattern(v) ? v.thumbnail : thumb(v.g)} />
                     </div>
                     <b>{v.name}</b>
-                    <small>
-                      {v.g[0].length} × {v.g.length} · {sizeOf(v)}
-                    </small>
-                    <div className="between">
-                      <span>{v.p.r ? v.p.r + "단" : "기초 사슬"}</span>
-                      <strong>{t.percent}%</strong>
-                    </div>
-                    <div className="track">
-                      <div style={{ width: t.percent + "%" }} />
-                    </div>
+                    {isPattern(v) ? (
+                      <>
+                        <small>
+                          기호 도안 ·{" "}
+                          {v.file.startsWith("data:application/pdf;")
+                            ? "PDF"
+                            : "사진"}{" "}
+                          · {v.progress.page} / {v.pages}페이지
+                        </small>
+                        <div className="between">
+                          <span>
+                            {v.progress.row}단 · {round(v.progress).count}코
+                          </span>
+                          <strong>
+                            {v.progress.finished ? "완료" : "이어하기"}
+                          </strong>
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        {" "}
+                        <small>
+                          {v.g[0].length} × {v.g.length} · {sizeOf(v)}
+                        </small>
+                        <div className="between">
+                          <span>{v.p.r ? v.p.r + "단" : "기초 사슬"}</span>
+                          <strong>{t.percent}%</strong>
+                        </div>
+                        <div className="track">
+                          <div style={{ width: t.percent + "%" }} />
+                        </div>
+                      </>
+                    )}
                     <small>{new Date(v.updated).toLocaleString("ko-KR")}</small>
                   </button>
                   <div className="libActions">

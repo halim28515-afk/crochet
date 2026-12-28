@@ -1,0 +1,270 @@
+.libStart {
+  display: flex;
+  gap: 10px;
+}
+.libStart button {
+  height: 44px;
+}
+@media (max-width: 680px) {
+  .libBody > .between:first-child {
+    display: block;
+  }
+  .libStart {
+    margin-top: 14px;
+    gap: 7px;
+  }
+  .libStart button,
+  .libStart button.primary {
+    flex: 1;
+    padding: 0 5px;
+    font-size: 13px;
+  }
+}
+.patternFile {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+  padding: 30px 10px;
+  background: #f4f6f1;
+  border: 1px dashed #a9baa2;
+  border-radius: 12px;
+  color: #556d4f;
+  cursor: pointer;
+}
+.patternFile svg {
+  width: 32px;
+  height: 32px;
+}
+.patternFile small {
+  color: var(--muted);
+}
+.patternImport label.outline {
+  justify-content: center;
+  height: 48px;
+}
+.patternImport [role="alert"] {
+  color: #a44132;
+}
+.patternReader {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--paper);
+  overflow: hidden;
+}
+.readerHeader,
+.readerTools,
+.readerStats,
+.readerOptions {
+  display: flex;
+  align-items: center;
+  padding: 5px 14px;
+  gap: 6px;
+  border-bottom: 1px solid var(--border);
+}
+.readerHeader > div {
+  min-width: 0;
+  flex: 1;
+}
+.readerHeader b {
+  font-size: 16px;
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.readerHeader small {
+  color: var(--sage);
+  font-size: 11px;
+}
+.patternReader button {
+  min-height: 43px;
+  min-width: 40px;
+  touch-action: manipulation;
+}
+.readerTools {
+  gap: 1px;
+  padding: 0 8px;
+  font-size: 13px;
+}
+.readerTools select,
+.readerOptions select {
+  width: auto;
+  max-width: 112px;
+  min-width: 0;
+  border: 0;
+  background: var(--cream);
+  font-size: 14px;
+}
+.readerScroll {
+  position: relative;
+  overflow: auto;
+  flex: 1;
+  background: #eeeee8;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+}
+.readerScroll > p {
+  position: absolute;
+  top: 40%;
+  align-self: center;
+}
+.readerSheet {
+  position: relative;
+  flex-shrink: 0;
+  margin: auto;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.readerSheet canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  cursor: crosshair;
+  touch-action: pan-x pan-y;
+}
+.readerPin {
+  pointer-events: none;
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+.readerPin button {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 44px;
+  height: 44px;
+  touch-action: none;
+  cursor: move;
+  pointer-events: auto;
+  -webkit-touch-callout: none;
+  background: transparent;
+}
+.readerPin button:before {
+  content: "";
+  background: #ffc75844;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 3px solid #e48216;
+  box-shadow:
+    0 0 0 2px white,
+    0 0 6px #794c1c44;
+}
+.readerPin .across,
+.readerPin .down {
+  position: absolute;
+  background: #ffd16a4f;
+  border: 1px solid #e79f3e80;
+  transform: translate(-50%, -50%);
+}
+.readerPin .across {
+  height: 28px;
+  width: 1200vw;
+}
+.readerPin .down {
+  width: 28px;
+  height: 25000px;
+}
+.readerBottom {
+  width: min(100%, 760px);
+  align-self: center;
+  padding: 0 15px calc(14px + env(safe-area-inset-bottom));
+}
+.readerOptions {
+  padding: 5px 0;
+  font-size: 13px;
+}
+.readerOptions input {
+  width: 18px;
+  height: 18px;
+}
+.readerHint {
+  color: var(--muted);
+  text-align: center;
+  font-size: 13px;
+  padding-top: 7px;
+}
+.readerStats {
+  border: none;
+  font-size: 21px;
+  padding: 3px 0;
+}
+.readerStats strong {
+  color: #586f50;
+}
+.readerStats button {
+  font-size: 13px;
+  color: var(--sage);
+}
+.readerBottom .countBar {
+  margin-top: 3px;
+  gap: 9px;
+}
+.readerBottom .countBar button {
+  height: 57px;
+  font-size: 17px;
+}
+.readerNote,
+.roundLink {
+  display: block;
+  width: 100%;
+  background: var(--pale);
+  color: #566952;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 7px;
+}
+.roundLink b,
+.roundLink span {
+  display: inline-block;
+  min-width: 54px;
+}
+@media (max-width: 370px) {
+  .readerTools button {
+    min-width: 32px;
+    padding: 2px;
+  }
+  .readerTools select {
+    max-width: 72px;
+  }
+  .libStart svg {
+    display: none;
+  }
+}
+@media (orientation: landscape) and (max-height: 530px) {
+  .patternReader {
+    display: grid;
+    grid-template-columns: 1fr 265px;
+    grid-template-rows: 50px 1fr;
+  }
+  .readerHeader {
+    grid-column: 1;
+  }
+  .readerTools {
+    grid-column: 2;
+    padding: 0;
+  }
+  .readerTools button {
+    min-width: 30px;
+    padding: 2px;
+  }
+  .readerTools select {
+    max-width: 66px;
+  }
+  .readerBottom {
+    padding: 8px;
+    max-height: 100%;
+    overflow: auto;
+  }
+  .readerBottom .countBar button {
+    font-size: 14px;
+  }
+  .readerScroll {
+    height: 100%;
+  }
+}

@@ -7,7 +7,7 @@
     "test": "node --test tests/*.ts",
     "dev": "vite --host 0.0.0.0 --port 3000",
     "build": "tsc && vite build && node offline.mjs && node standalone.mjs",
-    "test:browser": "node tests/counter.mjs && node tests/views.mjs && node tests/edit.mjs && node tests/browser.mjs",
+    "test:browser": "node tests/counter.mjs && node tests/views.mjs && node tests/edit.mjs && node tests/browser.mjs && node tests/pattern.mjs",
     "start": "node preview.mjs"
   },
   "keywords": [],
@@ -22,6 +22,7 @@
     "idb-keyval": "^6.3.0",
     "lucide-react": "^1.96.0",
     "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^5.7.284",
     "playwright": "^1.66.1",
     "prettier": "^3.10.3",
     "react": "^19.3.1",

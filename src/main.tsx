@@ -515,6 +515,7 @@ function App({ initial }: { initial: Project }) {
       else if ("peflqoshv".includes(e.key)) setTool("peflqoshv".indexOf(e.key));
     }
     function pasteFile(e: ClipboardEvent) {
+      if(document.querySelector(".patternReader,.patternImport"))return;
       if (e.clipboardData?.files.length) files(e.clipboardData.files);
     }
     window.addEventListener("keydown", keys);

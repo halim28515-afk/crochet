@@ -5,10 +5,12 @@ export function CounterBar({
   r,
   count,
   jump,
+  symbolChart = false,
 }: {
   r: number;
   count: (key: string) => void;
   jump: () => void;
+  symbolChart?: boolean;
 }) {
   const timer = useRef<number>(0),
     held = useRef(false);
@@ -16,16 +18,21 @@ export function CounterBar({
     window.clearTimeout(timer.current);
   }
   useEffect(() => clear, []);
-  const actions = r
+  const actions = symbolChart
     ? [
         ["one", "+1코"],
-        ["cell", "+1칸"],
         ["row", "단 완료"],
       ]
-    : [
-        ["one", "+1코"],
-        ["row", "기초 완료"],
-      ];
+    : r
+      ? [
+          ["one", "+1코"],
+          ["cell", "+1칸"],
+          ["row", "단 완료"],
+        ]
+      : [
+          ["one", "+1코"],
+          ["row", "기초 완료"],
+        ];
   return (
     <div className="countBar">
       {actions.map(([key, label]) => (
