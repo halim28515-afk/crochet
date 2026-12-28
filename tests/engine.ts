@@ -48,3 +48,19 @@ let g=[[1,1]],p=advance(g,rule,{...start(),r:1},'row')
 const q=reconcile(g,[[0,1]],rule,p)
 assert.equal(q.done[1].slice(0,6),'111111');assert.ok(q.done[1].includes('0'))
 })
+import {correctedRows,compare} from '../src/revision.ts'
+test('non-square gauge preserves physical ratio without compounding correction',()=>{
+const a={x:0,y:0,yarn:'',hook:''},b={...a,x:1,y:.7}
+assert.equal(correctedRows(70,a,b),100)
+assert.equal(correctedRows(100,b,b),100)
+assert.equal(correctedRows(100,b,{...a,x:1,y:1}),70)
+})
+test('detect changes to completed cells, retain unaffected commands',()=>{
+const g=[[1,1],[1,1]],p=advance(g,rule,{...start(),r:1},'row')
+const old={g,b:rule,p} as any
+const result=compare(old,{...old,g:[[1,1],[1,0]]})
+assert.equal(result.conflicts,1)
+assert.equal(result.mask[1][1],3)
+assert.deepEqual(result.rows,[1,2])
+assert.ok(result.retained>0)
+})

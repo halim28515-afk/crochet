@@ -1,3 +1,5 @@
+import {RevisionDialog} from './RevisionDialog'
+import {correctedRows} from './revision'
 import React,{useState as state,useEffect,useMemo,useRef} from 'react'
 import {createRoot} from 'react-dom/client'
 import {get,set,del,values} from 'idb-keyval'
@@ -22,7 +24,7 @@ const sizeOf=({g,gauge:t}:Project)=>t.x&&t.y?(t.x*g[0].length).toFixed(1)+' × '
 const Speech=(window as any).SpeechRecognition||(window as any).webkitSpeechRecognition
 function App({initial}:{initial:Project}){
 const [a,update]=state(initial),[modal,open]=state(''),[tool,setTool]=state(0),[view,see]=state('모눈 도안'),[zoom,setZoom]=state(100),[coord,point]=state<Point>([0,0]),[sel,select]=state<Box|null>(null),[clip,copy]=state<Grid|null>(null),[left,L]=state(innerWidth>900),[right,R]=state(innerWidth>900),[tab,tabTo]=state(0),[layerId,choose]=state(0),[message,msg]=state(''),[saved,save]=state(''),[list,listing]=state<Project[]>([]),[filter,filterBy]=state('전체'),[mode,format]=state(0),[opacity,alpha]=state(35),[bg,background]=state('#faf9f6'),[span,interval]=state(5),[work,focus]=state(false),[running,run]=state(false),[closeup,center]=state(true),[dark,night]=state(false),[font,fontsize]=state(16),[bright,brightness]=state(100),[locked,lock]=state(true),[gm,gmode]=state(0),[measure,measureTo]=state([0,0,10,10]),[presets,preset]=state<Record<string,typeof rule>>(JSON.parse(prefsStorage.presets||'{}')),[voice,speak]=state(false),[key,bind]=state(prefsStorage.pedal||' '),[wake,awake]=state(false),[sound,beep]=state(false),[page,browse]=state(0)
-const upload=useRef<HTMLInputElement>(null),timer=useRef(0),action=useRef((v:string)=>{})
+const [pending,review]=state<Version|null>(null);const upload=useRef<HTMLInputElement>(null),timer=useRef(0),action=useRef((v:string)=>{})
 const {g,l,o,p,b,s,gauge,history:H}=a,w=g[0].length,h=g.length,{r,i}=p,t=useMemo(()=>totals(g,b,p),[g,b,p]),cur=row(g,b,r,s,p.done[r]),cmd=cur.commands[i],group=cur.groups[cmd.group],src=l[layerId]||l[0],idx=l.indexOf(src)
 const result=useMemo(()=>render(l,w,h,o,gauge.x?gauge.y/gauge.x:1),[l,w,h,o,gauge]),raw=result.raw
 const rawURL=useMemo(()=>raw.toDataURL(),[raw]);function notify(v:string){msg(v);clearTimeout(timer.current);timer.current=window.setTimeout(()=>msg(''),3500)}
@@ -34,14 +36,13 @@ useEffect(()=>{if(wake){let token:WakeLockSentinel|undefined,stop=false;navigato
 function change(data:Partial<Version>,regen=false){
 let next={...version(a),...data}
 if(regen)next.g=render(next.l,next.g[0].length,next.g.length,next.o,next.gauge.x?next.gauge.y/next.gauge.x:1).g
-let diff=0,affected=new Set<number>()
-next.g.forEach((line,y)=>line.forEach((v,x)=>{if(v!==g[y]?.[x]){diff++;affected.add(next.g.length-y)}}))
-const changed=diff||next.g.length!==h||next.g[0].length!==w||data.b
-if(changed&&t.done){
-const text='변경 '+diff+'칸 · '+(data.b?'규칙 변경으로 전체 단 초기화':'영향 단과 그 다음 단 확인 필요 '+[...affected].slice(0,12).join(', '))+'\n완료한 부분과 다를 수 있습니다. 수정 전 버전을 저장하고 계속할까요?'
-if(!confirm(text))return
-next.p=!data.b&&confirm('일치하는 작업 기록을 유지할까요? 취소하면 초기화됩니다.')?reconcile(g,next.g,b,p):start()
-}else if(changed)next.p=start()
+const changed=!!data.b||next.g.length!==h||next.g[0].length!==w||next.g.some((a,y)=>a.some((v,x)=>g[y][x]!==v))
+if(changed&&t.done){review(next);open('');return}
+if(changed)next.p=start()
+commitVersion(next)
+}
+function commitVersion(next:Version){
+review(null)
 patch({...next,history:{past:[...H.past.slice(-19),version(a)],future:[],back:[],forward:[]}})
 select(null)
 }
@@ -80,7 +81,8 @@ if(sound&&(v.r!==r||k==='repeat'||(v.i-group.first)%group.unit===0)){navigator.v
 }
 action.current=count
 useEffect(()=>{if(!voice)return;const rec=new Speech();rec.lang='ko-KR';rec.continuous=true;rec.onresult=(e:any)=>{let v=e.results[e.resultIndex][0].transcript.replace(/\s/g,'');const k=({'한코':'one','다음':'one','한칸':'cell','한번':'repeat','다음단':'next','이전':'-one','취소':'undo'} as Record<string,string>)[v];if(k)action.current(k)};rec.onerror=()=>notify('음성 인식 권한 또는 연결 확인');rec.onend=()=>speak(false);rec.start();return ()=>rec.abort()},[voice])
-useEffect(()=>{function keys(e:KeyboardEvent){if(e.key==='Escape')return open('');if((e.target as HTMLElement).matches('input,textarea,select')||modal)return
+useEffect(()=>{function keys(e:KeyboardEvent){if(pending){if(e.key==='Escape')review(null);return}
+if(e.key==='Escape')return open('');if((e.target as HTMLElement).matches('input,textarea,select')||modal)return
 if(work&&e.key===key){e.preventDefault();count('one');return}
 if(e.ctrlKey||e.metaKey){if(['z','y','s','c','v'].includes(e.key))e.preventDefault();if(e.key==='s')persist(a);if(e.key==='z'||e.key==='y')work?count(e.shiftKey||e.key==='y'?'redo':'undo'):undo(e.shiftKey||e.key==='y');if(e.key==='c'&&sel)copy(crop(g,sel));if(e.key==='v'&&clip)edit(paste(g,clip,...coord))}
 else if(e.key==='Delete'&&sel)edit(paste(g,grid(sel[2],sel[3]),sel[0],sel[1]))
@@ -174,6 +176,7 @@ return <div className={work&&dark?'app dark':'app'} onDragOver={e=>e.preventDefa
 {modal&&<div className="shade" onMouseDown={e=>{if(e.target===e.currentTarget)open('')}}><div role="dialog"><h2>{modal}<button onClick={()=>open('')}><X/></button></h2>
 {dialogs()}
 </div></div>}
+{pending&&<RevisionDialog old={a} next={pending} apply={progress=>commitVersion({...pending,p:progress})} cancel={()=>review(null)}/>}
 {message&&<div className="toast">{message}</div>}</div>
 function dialogs(){
 const btn=(name:string,fn:()=>unknown,disabled=false)=><button className="outline" key={name} disabled={disabled} onClick={fn}>{name}</button>
@@ -247,7 +250,7 @@ return <><b>현재 {sizeOf(a)}</b>{opt(types[gm],types,v=>gmode(types.indexOf(v)
 {['가로','세로','실측 가로 cm','실측 세로 cm'].slice(0,gm===3?4:2).map((name,j)=>field(name,<Num v={measure[j]} min={0} max={10000} step={.01} change={v=>measureTo(measure.map((m,k)=>k===j?v:m))}/>))}
 {x>0&&y>0&&dx>0&&dy>0?<><p>한 칸 {dx.toFixed(3)} × {dy.toFixed(3)} cm · 완성 {(w*dx).toFixed(1)} × {(h*dy).toFixed(1)} cm</p>
 {actions(['크기 계산만 적용','비율 보정 후 다시 생성'],j=>{const gaugeNext={...gauge,x:dx,y:dy}
-if(j){const height=clamp(h*dx/dy/(gauge.x?gauge.x/gauge.y:1));if(!confirm(w+' × '+height+'칸으로 원본에서 다시 생성할까요? 현재 버전을 보관합니다.'))return;change({gauge:gaugeNext,g:grid(w,height)},true)}else patch({gauge:gaugeNext});open('')})}</>:<p>가로와 세로에 양수를 입력하세요.</p>}
+if(j){const height=correctedRows(h,gauge,gaugeNext);if(!t.done&&!confirm(w+' × '+height+'칸으로 원본에서 다시 생성할까요? 현재 버전을 보관합니다.'))return;change({gauge:gaugeNext,g:grid(w,height)},true)}else patch({gauge:gaugeNext});open('')})}</>:<p>가로와 세로에 양수를 입력하세요.</p>}
 {field('실 종류 · 굵기',<input value={gauge.yarn} onChange={e=>patch({gauge:{...gauge,yarn:e.target.value}})}/>)}{field('바늘 호수',<input value={gauge.hook} onChange={e=>patch({gauge:{...gauge,hook:e.target.value}})}/>)}
 {btn('게이지 지우기',()=>patch({gauge:{...gauge,x:0,y:0}}))}</>}
 case '설정':return <>{actions(['뜨개 규칙','약어 관리','게이지 설정','작업 환경','이전 버전','내 프로젝트','내보내기'],j=>j===5?home():open(['뜨개 규칙','약어 관리','게이지 설정','작업 환경','이전 버전','','내보내기'][j]))}
