@@ -126,3 +126,15 @@ main{flex-direction:column}.touchCounter{width:100%;border-top:1px solid var(--b
 .touchCounter{padding:0 14px}.touchInstruction{margin:3px 0}.touchKeys button{height:44px}.workbody{padding:0}.workbody .board{height:95px}.workbody .progress{display:none}.work>.controls{padding:3px}.work>.controls button{height:42px}
 }
 .toast{bottom:auto;top:calc(60px + env(safe-area-inset-top));pointer-events:none;width:max-content;max-width:94vw;text-align:center}
+@media(max-width:1240px),(pointer:coarse){
+.touchBar{justify-content:flex-start;gap:4px}.touchBar>button:last-child{margin-left:auto}
+}
+.viewPicker{display:flex;gap:2px;align-items:center;padding:3px;border-radius:9px;background:#eeefe9;max-width:100%;overflow-x:auto}
+.viewPicker button{font-size:13px;min-width:58px;min-height:33px;font-weight:500;color:#73776f;border-radius:6px;border:0;padding:5px 12px}
+.viewPicker button.active{background:white;color:#465f43;box-shadow:0 1px 3px #32362517;font-weight:650}
+.touchBar{justify-content:space-between}.touchBar>button:last-child{margin-left:0}
+.touchBar>.viewPicker{margin:auto}
+@media(max-width:680px){.touchBar>button span{display:none}.touchBar{padding:2px;gap:0}.viewPicker button{padding:4px 7px;min-width:0;font-size:12px}.touchBar>button{padding:4px}}
+@media(max-width:365px){.viewPicker button{padding:4px;font-size:11px}}
+@media(max-height:550px) and (orientation:landscape){.touchBar{display:flex;position:absolute;right:5px;top:47px;width:275px;padding:0;z-index:1}.touchBar>button span{display:none}.touchBar button{font-size:11px;min-width:20px;padding:4px}.touchCounter{padding-top:45px}}
+article{min-height:0}.touchCounter{flex-shrink:0}.board canvas{min-width:0}

@@ -1,5 +1,5 @@
 import {useState} from 'react'
-import type {Project} from './model'
+import {snapshot,type Project} from './model'
 import {row,totals,rtl} from './engine'
 import {canvas} from './source'
 export function Export({a,raw,size}:{a:Project,raw:HTMLCanvasElement,size:string}){
@@ -29,7 +29,7 @@ for(let j=0;j<=n;j++)data+='<path stroke="'+((h-y-j)%5?'#aaa':'#555')+'" d="M'+d
 return data+'</svg>'}
 function download(ext:string){
 function save(data:Blob|string){const link=document.createElement('a');link.href=URL.createObjectURL(typeof data==='string'?new Blob([data],{type:ext==='SVG'?'image/svg+xml':'text/plain;charset=utf-8'}):data);link.download=a.name+'.'+ext.toLowerCase();link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000)}
-if(ext==='JSON')save(JSON.stringify(a))
+if(ext==='JSON')save(JSON.stringify(snapshot(a)))
 if(ext==='CSV')save(g.map(v=>v.join(',')).join('\n'))
 if(ext==='TXT')save(text().join('\n'))
 if(ext==='SVG')save(svg())

@@ -57,6 +57,17 @@ return +(o.mode===5?v>=o.threshold:v<o.threshold)})
 if(o.clean||o.bridge||o.sym)g=grid(w,h,(x,y)=>{let a=g[y][x-1],b=g[y][x+1],c=g[y-1]?.[x],d=g[y+1]?.[x]
 return o.sym&&x>=w/2?g[y][w-x-1]:o.bridge&&(a&&b||c&&d)?1:o.clean&&!a&&!b&&!c&&!d?0:g[y][x]})
 for(let i=0;i<o.bold;i++)g=grid(w,h,(x,y)=>g[y][x]||g[y][x-1]||g[y][x+1]||g[y-1]?.[x]||g[y+1]?.[x]||0)
-return {raw,g}
+function binary(){
+const img=ctx.getImageData(0,0,W,H)
+for(let k=0;k<data.length;k+=4){
+const v=data[k]*.299+data[k+1]*.587+data[k+2]*.114
+const ink=data[k+3]>0 && !(o.remove&&v>225) && (o.mode===5?v>=o.threshold:v<o.threshold)
+img.data[k]=img.data[k+1]=img.data[k+2]=ink?0:255
+img.data[k+3]=255
+}
+ctx.putImageData(img,0,0)
+return temp
+}
+return {raw,g,binary}
 }
 export function thumb(g:Grid){const c=canvas(g[0].length,g.length),ctx=c.getContext('2d')!;ctx.fillStyle='#444c42';g.forEach((a,y)=>a.forEach((v,x)=>v&&ctx.fillRect(x,y,1,1)));return c.toDataURL()}
